@@ -18,14 +18,16 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(home: SaveOptionsSheet(offerOriginal: true)),
       );
-      expect(find.text('Salva documento'), findsOneWidget);
-      expect(find.text('Salva originale .p7m'), findsOneWidget);
+      expect(find.text('Salva solo il documento estratto'), findsOneWidget);
+      expect(find.text('Salva .p7m originale (firmato)'), findsOneWidget);
       expect(find.text('Annulla'), findsOneWidget);
-      expect(find.text('Rimuovi password e salva'), findsNothing);
+      expect(find.textContaining('password'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets('Salva PDF protetto: Salva o Rimuovi password', (tester) async {
+  testWidgets('Salva PDF con password: così com’è o senza password', (
+    tester,
+  ) async {
     SaveChoice? selection;
     await tester.pumpWidget(
       MaterialApp(
@@ -46,15 +48,15 @@ void main() {
       ),
     );
     for (final option in {
-      'Salva': SaveChoice.document,
-      'Rimuovi password e salva': SaveChoice.removePassword,
+      'Salva PDF così com’è (con password)': SaveChoice.document,
+      'Salva PDF senza password': SaveChoice.removePassword,
       'Annulla': null,
     }.entries) {
       await tester.tap(find.text('Esporta'));
       await tester.pumpAndSettle();
-      expect(find.text('Salva'), findsOneWidget);
-      expect(find.text('Rimuovi password e salva'), findsOneWidget);
-      expect(find.text('Salva originale .p7m'), findsNothing);
+      expect(find.text('Salva PDF così com’è (con password)'), findsOneWidget);
+      expect(find.text('Salva PDF senza password'), findsOneWidget);
+      expect(find.textContaining('originale'), findsNothing);
       await tester.tap(find.text(option.key));
       await tester.pumpAndSettle();
       expect(selection, option.value);
@@ -82,14 +84,14 @@ void main() {
         ),
       );
       for (final option in {
-        'Salva originale .p7m': SaveChoice.original,
-        'Salva documento': SaveChoice.document,
+        'Salva .p7m originale (firmato)': SaveChoice.original,
+        'Salva solo il documento estratto': SaveChoice.document,
         'Annulla': null,
       }.entries) {
         await tester.tap(find.text('Esporta'));
         await tester.pumpAndSettle();
-        expect(find.text('Salva documento'), findsOneWidget);
-        expect(find.text('Salva originale .p7m'), findsOneWidget);
+        expect(find.text('Salva solo il documento estratto'), findsOneWidget);
+        expect(find.text('Salva .p7m originale (firmato)'), findsOneWidget);
         await tester.tap(find.text(option.key));
         await tester.pumpAndSettle();
         expect(selection, option.value);

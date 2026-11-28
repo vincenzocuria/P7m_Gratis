@@ -75,8 +75,7 @@ P7mDocument decodeDocument((Uint8List, String) input) {
     originalName: input.$2.split(RegExp(r'[/\\]')).last,
     // Conservative indication: encrypted objects may hide signature dictionaries.
     pdfSignaturesUncertain:
-        isPdf(document.bytes) &&
-        RegExp(r'/Encrypt\b').hasMatch(latin1.decode(document.bytes)),
+        isPdf(document.bytes) && hasPdfEncryption(document.bytes),
   );
 }
 
@@ -111,6 +110,13 @@ P7mDocument _decodeDocument((Uint8List, String) input) {
     ...pades.map((s) => s.copyWith(role: '${s.role} (PDF estratto)')),
   ]);
 }
+
+/// True when the PDF declares an encryption dictionary in its trailer or
+/// cross-reference stream ("/Encrypt 12 0 R" or "/Encrypt <<"). Text that
+/// merely contains the word "/Encrypt" does not count. This says nothing
+/// about a password: see pdfRequiresPassword.
+bool hasPdfEncryption(Uint8List bytes) =>
+    RegExp(r'/Encrypt\s*(?:\d+\s+\d+\s+R|<<)').hasMatch(latin1.decode(bytes));
 
 bool isPdf(Uint8List bytes) =>
     bytes.length >= 8 &&
