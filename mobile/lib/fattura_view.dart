@@ -470,10 +470,17 @@ class _Riassunto extends StatelessWidget {
                       style: theme.textTheme.bodyMedium,
                     ),
                   ),
-                  Text(
-                    '${totale.format()} ${corpo.valuta == 'EUR' ? '€' : corpo.valuta}',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
+                  Flexible(
+                    flex: 2,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        '${totale.format()} ${corpo.valuta == 'EUR' ? '€' : corpo.valuta}',
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -482,9 +489,16 @@ class _Riassunto extends StatelessWidget {
               Row(
                 children: [
                   const Expanded(child: Text('Netto da pagare')),
-                  Text(
-                    '${daPagare.format()} ${corpo.valuta == 'EUR' ? '€' : corpo.valuta}',
-                    style: theme.textTheme.titleMedium,
+                  Flexible(
+                    flex: 2,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        '${daPagare.format()} ${corpo.valuta == 'EUR' ? '€' : corpo.valuta}',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -654,7 +668,9 @@ class NotificaView extends StatelessWidget {
     final scheme = theme.colorScheme;
     final good = n.buonEsito;
     final color = good == true
-        ? const Color(0xff1b7f3b)
+        ? (theme.brightness == Brightness.dark
+              ? const Color(0xff7fd99a)
+              : const Color(0xff1b7f3b))
         : good == false
         ? scheme.error
         : scheme.primary;

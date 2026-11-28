@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -25,6 +26,17 @@ import 'help.dart';
 import 'pdf_preview.dart';
 import 'pdf_export.dart';
 
+const seedColor = Color(0xff14635c);
+final ThemeData lightTheme = ThemeData(
+  colorScheme: ColorScheme.fromSeed(seedColor: seedColor),
+);
+final ThemeData darkTheme = ThemeData(
+  colorScheme: ColorScheme.fromSeed(
+    seedColor: seedColor,
+    brightness: Brightness.dark,
+  ),
+);
+
 void main() => runApp(const P7mApp());
 
 class P7mApp extends StatelessWidget {
@@ -33,9 +45,13 @@ class P7mApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'P7M Viewer',
     debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff14635c)),
-    ),
+    // L'interfaccia è in italiano: anche i testi del sistema (annulla, copia, indietro) restano in italiano.
+    locale: const Locale('it', 'IT'),
+    supportedLocales: const [Locale('it', 'IT')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    theme: lightTheme,
+    darkTheme: darkTheme,
+    themeMode: ThemeMode.system,
     home: const Home(),
   );
 }
@@ -198,8 +214,8 @@ class _HomeState extends State<Home> {
             final detail = e is PlatformException ? e.message : null;
             setState(
               () => error = detail == null || detail.isEmpty
-                  ? 'Impossibile leggere l’allegato'
-                  : 'Impossibile leggere l’allegato: $detail',
+                  ? 'Impossibile leggere il file'
+                  : 'Impossibile leggere il file: $detail',
             );
           }
         });
