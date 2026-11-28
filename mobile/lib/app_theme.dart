@@ -7,7 +7,7 @@ import 'package:path_provider/path_provider.dart';
 /// Tema scelto dall'utente nelle Impostazioni.
 enum AppThemeChoice {
   sistema('Sistema', 'Segue il telefono', Icons.brightness_auto_outlined),
-  chiaro('Chiaro', 'Sfondo bianco, massimo contrasto', Icons.light_mode_outlined),
+  chiaro('Chiaro', 'Massimo contrasto', Icons.light_mode_outlined),
   scuro('Scuro', 'Riposante di sera', Icons.dark_mode_outlined),
   tenue('Tenue', 'Toni caldi e morbidi', Icons.local_cafe_outlined);
 

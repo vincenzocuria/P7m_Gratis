@@ -201,19 +201,20 @@ void main() {
   });
   testWidgets('Apertura documenti', (tester) async {
     await tester.pumpWidget(const P7mApp());
-    expect(find.text('Apri un P7M o PDF'), findsOneWidget);
+    expect(find.text('Apri un documento'), findsOneWidget);
+    expect(find.textContaining('Formati: .p7m'), findsOneWidget);
   });
-  testWidgets('Impostazioni: editore, sviluppatore, sito e versione desktop', (
+  testWidgets('Impostazioni: nome, versione, sito e versione desktop', (
     tester,
   ) async {
     await tester.pumpWidget(const P7mApp());
     await tester.tap(find.byTooltip('Impostazioni'));
     await tester.pumpAndSettle();
     expect(find.text('Impostazioni'), findsOneWidget);
-    expect(
-      find.text('Pubblicata da Multimedia Services di Amato Helena\nSviluppata da Vincenzo Curia'),
-      findsOneWidget,
-    );
+    expect(find.text('P7M Viewer'), findsWidgets);
+    expect(find.textContaining('Versione 1.4.3'), findsOneWidget);
+    expect(find.textContaining('Pubblicata da'), findsNothing);
+    expect(find.textContaining('Sviluppata da'), findsNothing);
     await tester.scrollUntilVisible(find.text('Versione per Windows'), 200);
     expect(find.text('Scopri vcuria.app'), findsOneWidget);
     await tester.tap(find.byType(BackButton));

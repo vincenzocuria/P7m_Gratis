@@ -19,13 +19,16 @@ import 'package:p7m_gratis/core/p7m.dart';
 import 'package:p7m_gratis/core/revocation.dart';
 import 'package:p7m_gratis/fattura_view.dart';
 import 'package:p7m_gratis/main.dart';
+import 'package:p7m_gratis/supported_formats.dart';
 
 final qaOutput = Platform.environment['P7M_QA'];
 
 Future<void> loadFont(String family, List<String> paths) async {
   final loader = FontLoader(family);
   for (final path in paths) {
-    loader.addFont(Future.value(ByteData.sublistView(File(path).readAsBytesSync())));
+    loader.addFont(
+      Future.value(ByteData.sublistView(File(path).readAsBytesSync())),
+    );
   }
   await loader.load();
 }
@@ -55,8 +58,10 @@ const themes = <String, (AppThemeChoice, Brightness)>{
 
 // ---------------------------------------------------------------- contrasto
 
-double _lin(double c) => c <= 0.03928 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
-double luminance(Color c) => 0.2126 * _lin(c.r) + 0.7152 * _lin(c.g) + 0.0722 * _lin(c.b);
+double _lin(double c) =>
+    c <= 0.03928 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+double luminance(Color c) =>
+    0.2126 * _lin(c.r) + 0.7152 * _lin(c.g) + 0.0722 * _lin(c.b);
 double contrast(Color a, Color b) {
   final la = luminance(a), lb = luminance(b);
   return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
@@ -141,7 +146,11 @@ List<String> auditContrast(WidgetTester tester) {
 
 void expectReadable(WidgetTester tester, String where) {
   final problems = auditContrast(tester);
-  expect(problems, isEmpty, reason: 'Contrasto insufficiente in $where:\n${problems.join('\n')}');
+  expect(
+    problems,
+    isEmpty,
+    reason: 'Contrasto insufficiente in $where:\n${problems.join('\n')}',
+  );
 }
 
 // ---------------------------------------------------------------- azioni
@@ -174,7 +183,9 @@ Future<void> openFile(WidgetTester tester, String path) async {
 
 Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 40; i++) {
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 30)),
+    );
     await tester.pump(const Duration(milliseconds: 50));
     if (find.byType(CircularProgressIndicator).evaluate().isEmpty &&
         find.byType(LinearProgressIndicator).evaluate().isEmpty) {
@@ -213,7 +224,8 @@ void main() {
     double scale,
   ) async {
     if (qaOutput != null && !fontsLoaded) {
-      final fonts = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
+      final fonts =
+          '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
       await tester.runAsync(() async {
         await loadFont('Roboto', [
           'assets/fonts/Roboto-Regular.ttf',
@@ -257,8 +269,11 @@ void main() {
     tester.binding.renderViews.forEach(repaint);
     await tester.pump();
     await tester.runAsync(() async {
-      final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final image = await boundary.toImage(pixelRatio: tester.view.devicePixelRatio);
+      final boundary =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await boundary.toImage(
+        pixelRatio: tester.view.devicePixelRatio,
+      );
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       File('$qaOutput/$file.png').writeAsBytesSync(data!.buffer.asUint8List());
     });
@@ -271,13 +286,18 @@ void main() {
     for (final delta in [-200.0, 200.0]) {
       if (f.evaluate().isNotEmpty) break;
       final lists = find
-          .byWidgetPredicate((w) => w is Scrollable && (w.axisDirection == AxisDirection.down))
+          .byWidgetPredicate(
+            (w) => w is Scrollable && (w.axisDirection == AxisDirection.down),
+          )
           .hitTestable();
       for (final list in lists.evaluate().toList()) {
         for (var i = 0; i < 60 && f.evaluate().isEmpty; i++) {
           final position = (list as StatefulElement).state as ScrollableState;
           final before = position.position.pixels;
-          await tester.drag(find.byElementPredicate((e) => e == list), Offset(0, -delta));
+          await tester.drag(
+            find.byElementPredicate((e) => e == list),
+            Offset(0, -delta),
+          );
           await tester.pumpAndSettle();
           if (position.position.pixels == before) break;
         }
@@ -303,8 +323,12 @@ void main() {
             final context = tester.element(find.byType(Scaffold).first);
             final dark =
                 t.value.$1 == AppThemeChoice.scuro ||
-                (t.value.$1 == AppThemeChoice.sistema && t.value.$2 == Brightness.dark);
-            expect(Theme.of(context).brightness, dark ? Brightness.dark : Brightness.light);
+                (t.value.$1 == AppThemeChoice.sistema &&
+                    t.value.$2 == Brightness.dark);
+            expect(
+              Theme.of(context).brightness,
+              dark ? Brightness.dark : Brightness.light,
+            );
             await body(tester);
             expect(tester.takeException(), isNull);
           });
@@ -316,7 +340,21 @@ void main() {
           await tester.tap(find.byTooltip('Impostazioni'));
           await tester.pumpAndSettle();
           expectReadable(tester, 'impostazioni');
-          expect(find.textContaining('Multimedia Services di Amato Helena'), findsOneWidget);
+          expect(find.textContaining('Versione 1.4.3'), findsOneWidget);
+          expect(find.textContaining('Pubblicata da'), findsNothing);
+          await reveal(tester, find.text('Tema'));
+          await tester.pumpAndSettle();
+          final heights = [
+            for (final choice in AppThemeChoice.values)
+              tester
+                  .getSize(find.bySemanticsLabel('Tema ${choice.label}'))
+                  .height,
+          ];
+          expect(
+            heights.every((h) => (h - heights.first).abs() < 1),
+            isTrue,
+            reason: 'schede tema disallineate: $heights',
+          );
           await shot(tester, 'impostazioni_$tag');
           await scrollAll(tester, 'impostazioni');
           await shot(tester, 'impostazioni_fondo_$tag');
@@ -330,7 +368,10 @@ void main() {
           await tapVisible(tester, find.text('Informativa privacy'));
           await settle(tester);
           expect(
-            find.textContaining('Multimedia Services di Amato Helena', findRichText: true),
+            find.textContaining(
+              'Multimedia Services di Amato Helena',
+              findRichText: true,
+            ),
             findsWidgets,
           );
           await shot(tester, 'privacy_$tag');
@@ -341,11 +382,34 @@ void main() {
           await tester.tap(find.byTooltip('Impostazioni'));
           await tester.pumpAndSettle();
           for (final choice in AppThemeChoice.values) {
-            await tapVisible(tester, find.bySemanticsLabel('Tema ${choice.label}'));
+            await tapVisible(
+              tester,
+              find.bySemanticsLabel('Tema ${choice.label}'),
+            );
             await tester.pumpAndSettle();
             expect(AppSettings.instance.value, choice);
             expectReadable(tester, 'impostazioni con tema ${choice.label}');
           }
+        });
+
+        scenario('file non supportato', (tester) async {
+          expect(find.textContaining('Formati: .p7m'), findsOneWidget);
+          expectReadable(tester, 'home con formati');
+          final dynamic state = tester.state(find.byType(Home));
+          await tester.runAsync(() async {
+            await state.receive({
+              'bytes': Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]),
+              'name': 'foto.jpg',
+            });
+          });
+          await tester.pumpAndSettle();
+          expect(find.text('File non supportato'), findsWidgets);
+          expect(find.textContaining(supportedFormatsList), findsWidgets);
+          expectReadable(tester, 'file non supportato');
+          await shot(tester, 'non_supportato_$tag');
+          await tester.tap(find.text('Ho capito'));
+          await tester.pumpAndSettle();
+          expect(find.textContaining('non è supportato'), findsWidgets);
         });
 
         scenario('fattura e firme', (tester) async {
@@ -398,7 +462,9 @@ void main() {
           await shot(tester, 'revoca_conferma_$tag');
           await tester.tap(find.text('Controlla online'));
           await tester.pump();
-          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 200)),
+          );
           await tester.pumpAndSettle();
           // L'esito ora compare in una finestra ben visibile.
           expect(find.text('Revoca non accertata'), findsOneWidget);
@@ -416,32 +482,38 @@ void main() {
     }
   }
 
-  testWidgets('Il controllo di contrasto trova bianco su bianco e scuro su scuro', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppThemes.light,
-        home: Scaffold(
-          body: Column(
-            children: [
-              const Text('Leggibile'),
-              Container(
-                color: const Color(0xfffafafa),
-                child: const Text('Invisibile', style: TextStyle(color: Color(0xffffffff))),
-              ),
-              Card(
-                color: const Color(0xff202020),
-                child: const Icon(Icons.info, color: Color(0xff303030)),
-              ),
-            ],
+  testWidgets(
+    'Il controllo di contrasto trova bianco su bianco e scuro su scuro',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppThemes.light,
+          home: Scaffold(
+            body: Column(
+              children: [
+                const Text('Leggibile'),
+                Container(
+                  color: const Color(0xfffafafa),
+                  child: const Text(
+                    'Invisibile',
+                    style: TextStyle(color: Color(0xffffffff)),
+                  ),
+                ),
+                Card(
+                  color: const Color(0xff202020),
+                  child: const Icon(Icons.info, color: Color(0xff303030)),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-    final problems = auditContrast(tester);
-    expect(problems.length, 2, reason: problems.join('\n'));
-    expect(problems.first, contains('Invisibile'));
-    expect(problems.last, contains('icona'));
-  });
+      );
+      final problems = auditContrast(tester);
+      expect(problems.length, 2, reason: problems.join('\n'));
+      expect(problems.first, contains('Invisibile'));
+      expect(problems.last, contains('icona'));
+    },
+  );
   test('Coppie di colori dei temi: contrasto WCAG', () {
     final failures = <String>[];
     for (final (name, theme) in [
@@ -455,26 +527,50 @@ void main() {
         'onSurface/surface': (s.onSurface, s.surface, 4.5),
         'onSurfaceVariant/surface': (s.onSurfaceVariant, s.surface, 4.5),
         'onSurface/card': (s.onSurface, s.surfaceContainerLow, 4.5),
-        'onSurfaceVariant/card': (s.onSurfaceVariant, s.surfaceContainerLow, 4.5),
-        'onSurfaceVariant/dialog': (s.onSurfaceVariant, s.surfaceContainerHigh, 4.5),
+        'onSurfaceVariant/card': (
+          s.onSurfaceVariant,
+          s.surfaceContainerLow,
+          4.5,
+        ),
+        'onSurfaceVariant/dialog': (
+          s.onSurfaceVariant,
+          s.surfaceContainerHigh,
+          4.5,
+        ),
         'onSurface/highest': (s.onSurface, s.surfaceContainerHighest, 4.5),
         'primary/surface': (s.primary, s.surface, 4.5),
         'primary/card': (s.primary, s.surfaceContainerLow, 4.5),
         'onPrimary/primary': (s.onPrimary, s.primary, 4.5),
-        'onPrimaryContainer/primaryContainer': (s.onPrimaryContainer, s.primaryContainer, 4.5),
+        'onPrimaryContainer/primaryContainer': (
+          s.onPrimaryContainer,
+          s.primaryContainer,
+          4.5,
+        ),
         'onSecondaryContainer/secondaryContainer': (
           s.onSecondaryContainer,
           s.secondaryContainer,
           4.5,
         ),
-        'onTertiaryContainer/tertiaryContainer': (s.onTertiaryContainer, s.tertiaryContainer, 4.5),
+        'onTertiaryContainer/tertiaryContainer': (
+          s.onTertiaryContainer,
+          s.tertiaryContainer,
+          4.5,
+        ),
         'error/surface': (s.error, s.surface, 4.5),
         'error/card': (s.error, s.surfaceContainerLow, 4.5),
         'onError/error': (s.onError, s.error, 4.5),
-        'onInverseSurface/inverseSurface': (s.onInverseSurface, s.inverseSurface, 4.5),
+        'onInverseSurface/inverseSurface': (
+          s.onInverseSurface,
+          s.inverseSurface,
+          4.5,
+        ),
         'success/surface': (st.success, s.surface, 4.5),
         'success/card': (st.success, s.surfaceContainerLow, 4.5),
-        'onSuccessContainer/successContainer': (st.onSuccessContainer, st.successContainer, 4.5),
+        'onSuccessContainer/successContainer': (
+          st.onSuccessContainer,
+          st.successContainer,
+          4.5,
+        ),
         'outline/surface (bordi)': (s.outline, s.surface, 3.0),
       };
       for (final p in pairs.entries) {
@@ -489,10 +585,14 @@ void main() {
 
   test('Nessun colore fisso nel codice dell’interfaccia', () {
     final offenders = <String>[];
-    for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
+    for (final f in Directory(
+      'lib',
+    ).listSync(recursive: true).whereType<File>()) {
       final path = f.path.replaceAll('\\', '/');
       // Il PDF di cortesia è carta bianca stampabile; i temi definiscono i colori.
-      if (path.endsWith('app_theme.dart') || path.endsWith('fattura_pdf.dart')) continue;
+      if (path.endsWith('app_theme.dart') || path.endsWith('fattura_pdf.dart')) {
+        continue;
+      }
       if (!path.endsWith('.dart')) continue;
       final lines = f.readAsLinesSync();
       for (var i = 0; i < lines.length; i++) {

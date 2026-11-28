@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:p7m_gratis/core/formats.dart';
 import 'package:p7m_gratis/core/p7m.dart';
 
 void main() {
@@ -79,5 +80,25 @@ void main() {
       () => decodeDocument((Uint8List.fromList([1, 2, 3]), 'documento.pdf')),
       throwsFormatException,
     );
+  });
+
+  test('File di tipo non supportato elenca i formati aperti', () {
+    expect(
+      () => decodeDocument((Uint8List.fromList([1, 2, 3, 4, 5]), 'foto.jpg')),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'message',
+          allOf(
+            contains('non è supportato'),
+            contains('.p7m'),
+            contains('.pdf'),
+            contains('.xml'),
+            contains('ricevute SdI'),
+          ),
+        ),
+      ),
+    );
+    expect(unsupportedFileMessage, contains('fatture elettroniche'));
   });
 }

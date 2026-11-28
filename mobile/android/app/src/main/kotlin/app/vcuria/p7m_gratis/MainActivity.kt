@@ -3,6 +3,7 @@ package app.vcuria.p7m_gratis
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -11,6 +12,18 @@ import java.util.concurrent.Executors
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private val reader = Executors.newSingleThreadExecutor()
+    private var pickResult: MethodChannel.Result? = null
+    private val pickRequest = 1942
+    private val pickMimeTypes = arrayOf(
+        "application/pkcs7-mime",
+        "application/x-pkcs7-mime",
+        "application/pkcs7-signature",
+        "application/x-pkcs7-signature",
+        "application/pdf",
+        "text/xml",
+        "application/xml",
+        "application/octet-stream",
+    )
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.vcuria.p7m/files")
@@ -29,6 +42,19 @@ class MainActivity : FlutterActivity() {
                 if (uri == null) result.success(null) else read(uri) { data, error ->
                     if (error != null) result.error("READ", error, null) else result.success(data)
                 }
+            } else if (call.method == "pickFile") {
+                if (pickResult != null) {
+                    result.error("BUSY", "Selezione già in corso", null)
+                    return@setMethodCallHandler
+                }
+                pickResult = result
+                val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                    putExtra(Intent.EXTRA_MIME_TYPES, pickMimeTypes)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                startActivityForResult(picker, pickRequest)
             } else result.notImplemented()
         }
     }
@@ -69,6 +95,23 @@ class MainActivity : FlutterActivity() {
             } catch (e: Exception) {
                 runOnUiThread { complete(null, e.message ?: "Impossibile leggere il documento") }
             }
+        }
+    }
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != pickRequest) {
+            super.onActivityResult(requestCode, resultCode, data)
+            return
+        }
+        val pending = pickResult
+        pickResult = null
+        if (pending == null) return
+        if (resultCode != Activity.RESULT_OK || data?.data == null) {
+            pending.success(null)
+            return
+        }
+        read(data.data!!) { map, error ->
+            if (error != null) pending.error("READ", error, null) else pending.success(map)
         }
     }
     override fun onDestroy() { reader.shutdown(); super.onDestroy() }
