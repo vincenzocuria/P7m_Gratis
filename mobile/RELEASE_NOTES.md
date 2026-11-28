@@ -1,3 +1,13 @@
+# P7M Viewer 1.3.7 (16)
+
+- Salva e Condividi di un P7M: per primo il file firmato originale (.p7m) così com’è, identico a quello ricevuto; in alternativa solo il file estratto, con l’estensione indicata (.pdf, .xml…).
+- L’opzione «senza password» compare solo se il PDF chiede davvero una password per aprirsi. I PDF con sole restrizioni di stampa/copia, o che contengono la parola /Encrypt nel testo, non la mostrano più.
+- Condividi mostra «Condividi…» invece di «Salva…».
+- Un P7M ricevuto senza estensione viene salvato con .p7m.
+- Allegati da file manager (file://): nome reale del file; errori di lettura dell’allegato più chiari.
+
+Verifica: nuovi test con file firmati reali (PDF, PDF solo restrizioni AES/RC4, PDF con password, Base64, doppia busta, fattura XML, JPG, DOCX, nomi con spazi e accenti, file corrotti, 400 pagine).
+
 # P7M Viewer 1.3.4 (13)
 
 - Esportazione locale di una nuova copia PDF senza password, con dichiarazione esplicita di autorizzazione e avvisi su riservatezza e firme. L’originale viene conservato.

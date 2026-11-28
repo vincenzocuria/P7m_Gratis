@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-const appVersion = '1.3.6 (15)';
+const appVersion = '1.3.7 (16)';
 const privacyUrl = 'https://vincenzocuria.github.io/P7m_Gratis/privacy.html';
 const supportEmail = 'support@vcuria.app';
 
@@ -22,7 +22,7 @@ class HelpPage extends StatelessWidget {
         _HelpCard(
           Icons.description_outlined,
           '2. Leggi ed esporta',
-          'Il tipo è sempre indicato: PDF semplice, PDF firmato oppure documento estratto da P7M. Dei documenti Word viene mostrato il testo. Tocca il nome per leggerlo completo. Nei PDF usa due dita per ingrandire e scorri per cambiare pagina. Salva crea una copia; Condividi la invia all’app che scegli.',
+          'Il tipo è sempre indicato: PDF semplice, PDF firmato oppure documento estratto da P7M. Dei documenti Word viene mostrato il testo. Tocca il nome per leggerlo completo. Nei PDF usa due dita per ingrandire e scorri per cambiare pagina. Salva crea una copia; Condividi la invia all’app che scegli. Per i P7M puoi tenere il file firmato così com’è oppure solo il documento estratto. La password si toglie solo dai PDF che ne hanno davvero una.',
         ),
         _HelpCard(
           Icons.verified_user_outlined,

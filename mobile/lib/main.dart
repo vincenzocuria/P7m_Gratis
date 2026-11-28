@@ -187,7 +187,12 @@ class _HomeState extends State<Home> {
         })
         .catchError((Object e) {
           if (e is! MissingPluginException && mounted) {
-            setState(() => error = 'Impossibile leggere l’allegato');
+            final detail = e is PlatformException ? e.message : null;
+            setState(
+              () => error = detail == null || detail.isEmpty
+                  ? 'Impossibile leggere l’allegato'
+                  : 'Impossibile leggere l’allegato: $detail',
+            );
           }
         });
   }
@@ -305,18 +310,31 @@ class _HomeState extends State<Home> {
     try {
       var bytes = d.bytes;
       var name = d.name;
-      final protected = isPdf(d.bytes) && d.pdfSignaturesUncertain;
       final isP7m = !d.isPlainPdf && d.originalBytes != null;
+      // Offer password removal only when the PDF really cannot be opened
+      // without a password. PDFs with only permission restrictions (owner
+      // password) or with "/Encrypt" in their text open freely.
+      final needsPassword =
+          isPdf(d.bytes) &&
+          d.pdfSignaturesUncertain &&
+          (unlockedPassword != null || await pdfRequiresPassword(d.bytes));
+      if (!mounted) return;
       SaveChoice? choice;
       if (withoutPassword) {
         choice = SaveChoice.removePassword;
-      } else if (isP7m || protected) {
+      } else if (isP7m || needsPassword) {
         choice = await showModalBottomSheet<SaveChoice>(
           context: context,
           showDragHandle: false,
+          isScrollControlled: true,
           builder: (_) => SaveOptionsSheet(
+            share: share,
             offerOriginal: isP7m,
-            offerRemovePassword: protected,
+            offerRemovePassword: needsPassword,
+            originalExtension: isP7m
+                ? signedExtension(d.originalName ?? '')
+                : null,
+            documentExtension: fileExtension(d.name),
           ),
         );
         if (!mounted || choice == null) return;
@@ -325,7 +343,7 @@ class _HomeState extends State<Home> {
       }
       if (choice == SaveChoice.original) {
         bytes = d.originalBytes!;
-        name = d.originalName!;
+        name = originalSaveName(d.originalName ?? '');
       } else if (choice == SaveChoice.removePassword) {
         final consent = await showDialog<bool>(
           context: context,
@@ -800,22 +818,93 @@ class _HomeState extends State<Home> {
 /// Choices offered by [SaveOptionsSheet].
 enum SaveChoice { document, original, removePassword }
 
-/// Compact bottom sheet for save/share: only the needed buttons, no file names.
+/// Extension of [name] without the dot, lower case, or null when missing.
+String? fileExtension(String name) {
+  final base = name.split(RegExp(r'[/\\]')).last;
+  final dot = base.lastIndexOf('.');
+  if (dot <= 0 || dot == base.length - 1) return null;
+  return base.substring(dot + 1).toLowerCase();
+}
+
+const _signedExtensions = {'p7m', 'p7s', 'm7m', 'tsd'};
+
+/// Extension shown for the signed original: its own when it is a signed
+/// container extension, otherwise "p7m".
+String signedExtension(String originalName) {
+  final extension = fileExtension(originalName);
+  return _signedExtensions.contains(extension) ? extension! : 'p7m';
+}
+
+/// File name used to save the signed original unchanged. A P7M received
+/// without its extension (e.g. from some chat apps) gets ".p7m" so that it
+/// can be opened again.
+String originalSaveName(String originalName) {
+  final base = originalName.split(RegExp(r'[/\\]')).last.trim();
+  if (base.isEmpty) return 'documento.p7m';
+  return _signedExtensions.contains(fileExtension(base)) ? base : '$base.p7m';
+}
+
+/// Compact bottom sheet for save/share. For a P7M the signed original comes
+/// first ("così com'è"); the extracted file is the alternative. The password
+/// option appears only for PDFs that really need a password to open.
 class SaveOptionsSheet extends StatelessWidget {
   const SaveOptionsSheet({
     super.key,
     this.offerOriginal = false,
     this.offerRemovePassword = false,
+    this.share = false,
+    this.originalExtension,
+    this.documentExtension,
   });
 
   final bool offerOriginal;
   final bool offerRemovePassword;
 
+  /// True when the sheet was opened from "Condividi".
+  final bool share;
+  final String? originalExtension;
+  final String? documentExtension;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final verb = share ? 'Condividi' : 'Salva';
+    final signed = originalExtension ?? 'p7m';
+    final extracted = documentExtension == null
+        ? 'il documento estratto'
+        : 'il file estratto (.$documentExtension)';
+    final documentLabel = offerOriginal
+        ? '$verb solo $extracted'
+        : offerRemovePassword
+        ? '$verb PDF così com’è (con password)'
+        : '$verb documento';
+    final buttons = <Widget>[
+      if (offerOriginal)
+        FilledButton.icon(
+          onPressed: () => Navigator.pop(context, SaveChoice.original),
+          icon: const Icon(Icons.verified_outlined),
+          label: Text('$verb .$signed originale (firmato)'),
+        ),
+      offerOriginal
+          ? OutlinedButton.icon(
+              onPressed: () => Navigator.pop(context, SaveChoice.document),
+              icon: const Icon(Icons.description_outlined),
+              label: Text(documentLabel),
+            )
+          : FilledButton.icon(
+              onPressed: () => Navigator.pop(context, SaveChoice.document),
+              icon: const Icon(Icons.description_outlined),
+              label: Text(documentLabel),
+            ),
+      if (offerRemovePassword)
+        OutlinedButton.icon(
+          onPressed: () => Navigator.pop(context, SaveChoice.removePassword),
+          icon: const Icon(Icons.lock_open_outlined),
+          label: Text('$verb PDF senza password'),
+        ),
+    ];
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -834,26 +923,16 @@ class SaveOptionsSheet extends StatelessWidget {
                 ),
               ),
             ),
-            FilledButton.icon(
-              onPressed: () => Navigator.pop(context, SaveChoice.document),
-              icon: const Icon(Icons.description_outlined),
-              label: Text(offerRemovePassword ? 'Salva' : 'Salva documento'),
-            ),
-            if (offerRemovePassword) ...[
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () =>
-                    Navigator.pop(context, SaveChoice.removePassword),
-                icon: const Icon(Icons.lock_open_outlined),
-                label: const Text('Rimuovi password e salva'),
-              ),
+            for (final (index, button) in buttons.indexed) ...[
+              if (index > 0) const SizedBox(height: 12),
+              button,
             ],
             if (offerOriginal) ...[
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () => Navigator.pop(context, SaveChoice.original),
-                icon: const Icon(Icons.verified_outlined),
-                label: const Text('Salva originale .p7m'),
+              const SizedBox(height: 8),
+              Text(
+                'L’originale firmato resta identico, con le firme valide.',
+                style: theme.textTheme.bodySmall,
+                textAlign: TextAlign.center,
               ),
             ],
             const SizedBox(height: 8),
@@ -928,7 +1007,7 @@ class DocumentHeader extends StatelessWidget {
                       if (signaturesUncertain && !isPlainPdf) ...[
                         const SizedBox(height: 12),
                         const Text(
-                          'Il PDF estratto è protetto: la verifica delle firme interne non è completa.',
+                          'Il PDF estratto è cifrato: la verifica delle firme interne al PDF non è completa.',
                         ),
                       ],
                       if (isPlainPdf && signatureCount > 0) ...[

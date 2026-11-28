@@ -48,9 +48,11 @@ class MainActivity : FlutterActivity() {
         reader.execute {
             try {
                 require(uri.scheme == "content" || uri.scheme == "file")
-                var name = "documento.p7m"
-                contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                    if (cursor.moveToFirst()) name = cursor.getString(0) ?: name
+                var name = uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "documento.p7m"
+                if (uri.scheme == "content") {
+                    contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                        if (cursor.moveToFirst()) name = cursor.getString(0)?.takeIf { it.isNotBlank() } ?: name
+                    }
                 }
                 val bytes = contentResolver.openInputStream(uri)!!.use { stream ->
                     val output = java.io.ByteArrayOutputStream()

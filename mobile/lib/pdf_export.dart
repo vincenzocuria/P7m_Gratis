@@ -3,6 +3,26 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+/// True only when the PDF cannot be opened without a password (a user
+/// password is set). PDFs encrypted with an empty user password, i.e. with
+/// only permission restrictions, open freely and return false.
+Future<bool> pdfRequiresPassword(Uint8List source) async {
+  try {
+    final document = await PdfDocument.openData(
+      source,
+      passwordProvider: () => null,
+      firstAttemptByEmptyPassword: true,
+    );
+    await document.dispose();
+    return false;
+  } on PdfPasswordException {
+    return true;
+  } catch (_) {
+    // Damaged or unsupported PDF: no password to remove.
+    return false;
+  }
+}
+
 /// Rewrites a separate PDF and verifies that it opens without a password.
 /// Never pass the signed original to a viewer as though this copy preserved signatures.
 Future<Uint8List> pdfWithoutPassword(
