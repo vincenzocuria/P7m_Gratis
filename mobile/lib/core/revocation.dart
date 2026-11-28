@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:pkcs7/pkcs7.dart' show X509;
+import 'package:pkcs7/pkcs7.dart' show Pkcs7, X509;
 import 'package:pointycastle/asn1.dart';
 import 'package:pointycastle/export.dart' show Digest;
 
@@ -491,5 +491,43 @@ RevocationStatus validateRevocationResponse(
         : validateCrl(input.$1, leaf, issuer);
   } catch (_) {
     return RevocationStatus.unknown;
+  }
+}
+
+/// Indirizzi "caIssuers" (AIA) da cui scaricare il certificato dell'emittente.
+List<String> issuerUrls(X509 cert) {
+  final aia = certificateExtensions(cert)['1.3.6.1.5.5.7.1.1'];
+  if (aia == null) return const [];
+  final out = <String>[];
+  for (final item in sequence(aia).elements!) {
+    final f = (item as ASN1Sequence).elements!;
+    if (oid(f.first) == '1.3.6.1.5.5.7.48.2' && f[1].tag == 0x86) {
+      final url = ascii.decode(f[1].valueBytes!);
+      if (url.startsWith('http://') || url.startsWith('https://')) out.add(url);
+    }
+  }
+  return out.take(2).toList();
+}
+
+/// Certificati da una risposta caIssuers: DER, PEM o PKCS#7 (.p7c).
+List<X509> parseCertificates(Uint8List bytes) {
+  try {
+    return [X509.fromDer(bytes)];
+  } catch (_) {}
+  try {
+    return Pkcs7.fromDer(bytes).certificates.toList();
+  } catch (_) {}
+  try {
+    final text = ascii.decode(bytes, allowInvalid: true);
+    final out = <X509>[];
+    final pem = RegExp(
+      r'-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----',
+    );
+    for (final m in pem.allMatches(text)) {
+      out.add(X509.fromPem(m.group(0)!));
+    }
+    return out;
+  } catch (_) {
+    return const [];
   }
 }

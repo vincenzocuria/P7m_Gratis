@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:pkcs7/pkcs7.dart' show X509;
@@ -83,64 +86,143 @@ class CertificateService {
     }
   }
 
+  /// Sostituisce il controllo di rete nei test dell'interfaccia.
+  @visibleForTesting
+  static Future<CertificateAssessment> Function(
+    SignerResult signer,
+    CertificateAssessment current,
+  )? debugRevocation;
+
+  /// Controllo di revoca usato dall'interfaccia.
+  static Future<CertificateAssessment> checkRevocation(
+    SignerResult signer,
+    CertificateAssessment current,
+  ) => (debugRevocation ?? revocation)(signer, current);
+
+  /// Esito leggibile del controllo di revoca, con il motivo quando non è accertato.
   static Future<CertificateAssessment> revocation(
     SignerResult signer,
     CertificateAssessment current,
   ) async {
     try {
-      if (signer.certificate == null) return current;
+      if (signer.certificate == null) {
+        return current.withRevocation(
+          RevocationStatus.unknown,
+          'Revoca non accertata: il certificato del firmatario non è nella firma',
+        );
+      }
       var chain = current.chain.map(X509.fromDer).toList();
+      final deadline = DateTime.now().add(const Duration(seconds: 35));
+      final reasons = <String>{};
       if (chain.length < 2) {
         final leaf = X509.fromDer(signer.certificate!);
-        final issuers = signer.certificates
+        var issuers = signer.certificates
             .map(X509.fromDer)
             .where((c) => !same(c.der, leaf.der) && directlyIssued(leaf, c))
             .toList();
+        if (issuers.isEmpty) {
+          // Molte firme PAdES contengono solo il certificato del firmatario:
+          // l'emittente si scarica dall'indirizzo caIssuers e si verifica
+          // crittograficamente prima di usarlo.
+          issuers = await _downloadIssuer(leaf, deadline, reasons);
+        }
         if (issuers.length != 1) {
           return current.withRevocation(
             RevocationStatus.unknown,
-            'Emittente non disponibile: revoca non accertata',
+            'Revoca non accertata: ${reasons.isEmpty ? 'certificato dell’emittente non disponibile' : reasons.first}',
           );
         }
         chain = [leaf, issuers.single];
       }
       final statuses = <RevocationStatus>[];
-      final deadline = DateTime.now().add(const Duration(seconds: 35));
       for (var i = 0; i < chain.length - 1; i++) {
-        statuses.add(await _check(chain[i], chain[i + 1], deadline));
+        statuses.add(await _check(chain[i], chain[i + 1], deadline, reasons));
         if (statuses.last == RevocationStatus.revoked) {
           return current.withRevocation(
             RevocationStatus.revoked,
-            'Certificato del firmatario o della catena revocato: risposta firmata verificata',
+            'REVOCATO: il certificato del firmatario o della catena risulta revocato (risposta firmata verificata)',
           );
         }
       }
-      final complete =
-          current.trusted == true &&
-          statuses.isNotEmpty &&
-          statuses.every((s) => s == RevocationStatus.good);
+      final allGood =
+          statuses.isNotEmpty && statuses.every((s) => s == RevocationStatus.good);
+      if (allGood && current.trusted == true) {
+        return current.withRevocation(
+          RevocationStatus.good,
+          'Non revocato: risposte firmate e aggiornate per tutta la catena',
+        );
+      }
+      if (allGood) {
+        return current.withRevocation(
+          RevocationStatus.unknown,
+          'Non revocato secondo l’emittente (risposta firmata valida). La catena non è riconosciuta dalle radici del telefono: esito complessivo non accertato',
+        );
+      }
+      if (statuses.isNotEmpty && statuses.first == RevocationStatus.good) {
+        return current.withRevocation(
+          RevocationStatus.unknown,
+          'Firmatario non revocato; revoca della catena superiore non accertata${reasons.isEmpty ? '' : ': ${reasons.first}'}',
+        );
+      }
       return current.withRevocation(
-        complete ? RevocationStatus.good : RevocationStatus.unknown,
-        complete
-            ? 'Nessuna revoca rilevata nella catena: risposte firmate e aggiornate'
-            : 'Revoca non completamente accertata: catena, rete o risposta non disponibile',
+        RevocationStatus.unknown,
+        'Revoca non accertata: ${reasons.isEmpty ? 'nessuna risposta verificabile' : reasons.first}',
       );
     } catch (_) {
       return current.withRevocation(
         RevocationStatus.unknown,
-        'Controllo di revoca non completato',
+        'Revoca non accertata: errore durante il controllo',
       );
     }
+  }
+
+  static Future<List<X509>> _downloadIssuer(
+    X509 leaf,
+    DateTime deadline,
+    Set<String> reasons,
+  ) async {
+    final urls = issuerUrls(leaf);
+    if (urls.isEmpty) {
+      reasons.add('il certificato non indica dove scaricare l’emittente');
+      return const [];
+    }
+    for (final url in urls) {
+      try {
+        final bytes = await fetchRevocation(url, null, deadline);
+        final found = parseCertificates(bytes)
+            .where((c) => !same(c.der, leaf.der) && directlyIssued(leaf, c))
+            .toList();
+        if (found.isNotEmpty) return [found.first];
+        reasons.add('certificato dell’emittente scaricato ma non corrispondente');
+      } catch (e) {
+        reasons.add(_reason(e));
+      }
+    }
+    return const [];
+  }
+
+  static String _reason(Object e) {
+    if (e is SocketException) return 'rete non disponibile o emittente non raggiungibile';
+    if (e is TimeoutException) return 'l’emittente non ha risposto in tempo';
+    if (e is HttpException) return 'servizio dell’emittente non disponibile';
+    if (e is FormatException) return e.message;
+    return 'risposta dell’emittente non utilizzabile';
   }
 
   static Future<RevocationStatus> _check(
     X509 leaf,
     X509 issuer,
     DateTime deadline,
+    Set<String> reasons,
   ) async {
+    var any = false;
     for (final ocsp in [true, false]) {
       for (final url in endpoints(leaf, ocsp)) {
-        if (DateTime.now().isAfter(deadline)) return RevocationStatus.unknown;
+        any = true;
+        if (DateTime.now().isAfter(deadline)) {
+          reasons.add('tempo massimo del controllo superato');
+          return RevocationStatus.unknown;
+        }
         try {
           final response = await fetchRevocation(
             url,
@@ -154,11 +236,13 @@ class CertificateService {
             ocsp,
           ));
           if (status != RevocationStatus.unknown) return status;
-        } catch (_) {
-          /* Unknown remains unknown; try the next authenticated source. */
+          reasons.add('risposta dell’emittente non verificabile');
+        } catch (e) {
+          reasons.add(_reason(e));
         }
       }
     }
+    if (!any) reasons.add('il certificato non indica servizi OCSP o CRL');
     return RevocationStatus.unknown;
   }
 }

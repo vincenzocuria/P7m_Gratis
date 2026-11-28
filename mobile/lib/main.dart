@@ -15,47 +15,42 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'core/fatturapa.dart';
 import 'core/p7m.dart';
 import 'core/temporary_files.dart';
 import 'fattura_pdf.dart';
 import 'fattura_view.dart';
-import 'help.dart';
+import 'app_theme.dart';
+import 'settings.dart';
 import 'pdf_preview.dart';
 import 'pdf_export.dart';
 
-const seedColor = Color(0xff14635c);
-final ThemeData lightTheme = ThemeData(
-  colorScheme: ColorScheme.fromSeed(seedColor: seedColor),
-);
-final ThemeData darkTheme = ThemeData(
-  colorScheme: ColorScheme.fromSeed(
-    seedColor: seedColor,
-    brightness: Brightness.dark,
-  ),
-);
-
-void main() => runApp(const P7mApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AppSettings.instance.load();
+  runApp(const P7mApp());
+}
 
 class P7mApp extends StatelessWidget {
   const P7mApp({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'P7M Viewer',
-    debugShowCheckedModeBanner: false,
-    // L'interfaccia è in italiano: anche i testi del sistema (annulla, copia, indietro) restano in italiano.
-    locale: const Locale('it', 'IT'),
-    supportedLocales: const [Locale('it', 'IT')],
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: lightTheme,
-    darkTheme: darkTheme,
-    themeMode: ThemeMode.system,
-    home: const Home(),
+  Widget build(BuildContext context) => ValueListenableBuilder<AppThemeChoice>(
+    valueListenable: AppSettings.instance,
+    builder: (context, choice, _) => MaterialApp(
+      title: 'P7M Viewer',
+      debugShowCheckedModeBanner: false,
+      // L'interfaccia è in italiano: anche i testi del sistema (annulla, copia, indietro) restano in italiano.
+      locale: const Locale('it', 'IT'),
+      supportedLocales: const [Locale('it', 'IT')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      theme: AppThemes.themeFor(choice),
+      darkTheme: AppThemes.dark,
+      themeMode: AppThemes.modeFor(choice),
+      home: const Home(),
+    ),
   );
 }
-
 class Home extends StatefulWidget {
   const Home({super.key});
   @override
@@ -76,6 +71,7 @@ class _HomeState extends State<Home> {
   List<CertificateAssessment?> assessments = [];
   List<String> timestampDetails = [];
   bool checkingRevocation = false;
+  int revocationDone = 0;
   int generation = 0;
   String? unlockedPassword;
   Future<void> updateCertificates(P7mDocument document, int id) async {
@@ -175,19 +171,105 @@ class _HomeState extends State<Home> {
         checkingRevocation) {
       return;
     }
-    setState(() => checkingRevocation = true);
-    for (var i = 0; i < document.signers.length; i++) {
-      final current =
-          assessments[i] ??
-          await CertificateService.assess(document.signers[i]);
-      final answer = await CertificateService.revocation(
-        document.signers[i],
-        current,
+    if (document.signers.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Nessun certificato da controllare')),
       );
-      if (!mounted || generation != id) return;
-      setState(() => assessments[i] = answer);
+      return;
     }
-    if (mounted && generation == id) setState(() => checkingRevocation = false);
+    setState(() {
+      checkingRevocation = true;
+      revocationDone = 0;
+    });
+    final results = <(String, CertificateAssessment)>[];
+    try {
+      for (var i = 0; i < document.signers.length; i++) {
+        final current =
+            assessments[i] ??
+            await CertificateService.assess(document.signers[i]);
+        final answer = await CertificateService.checkRevocation(
+          document.signers[i],
+          current,
+        );
+        if (!mounted || generation != id) return;
+        results.add((document.signers[i].name, answer));
+        setState(() {
+          assessments[i] = answer;
+          revocationDone = i + 1;
+        });
+      }
+    } finally {
+      if (mounted && generation == id) {
+        setState(() => checkingRevocation = false);
+      }
+    }
+    if (!mounted || generation != id) return;
+    await showRevocationResult(results);
+  }
+
+  /// Esito ben visibile: prima il controllo cambiava solo una riga in fondo
+  /// alla scheda e sembrava che il pulsante non facesse nulla.
+  Future<void> showRevocationResult(
+    List<(String, CertificateAssessment)> results,
+  ) {
+    final revoked = results.any(
+      (r) => r.$2.revocation == RevocationStatus.revoked,
+    );
+    final allGood = results.every(
+      (r) => r.$2.revocation == RevocationStatus.good,
+    );
+    final theme = Theme.of(context);
+    final color = revoked
+        ? theme.colorScheme.error
+        : allGood
+        ? theme.status.success
+        : theme.colorScheme.onSurfaceVariant;
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        icon: Icon(
+          revoked
+              ? Icons.gpp_bad_outlined
+              : allGood
+              ? Icons.verified_outlined
+              : Icons.help_outline,
+          color: color,
+        ),
+        title: Text(
+          revoked
+              ? 'Certificato revocato'
+              : allGood
+              ? 'Nessuna revoca rilevata'
+              : 'Revoca non accertata',
+        ),
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (name, a) in results) ...[
+              Text(name, style: theme.textTheme.titleSmall),
+              const SizedBox(height: 4),
+              Text(a.revocationDetail),
+              const SizedBox(height: 12),
+            ],
+            if (!revoked && !allGood)
+              Text(
+                'Non accertata non significa firma falsa: manca una risposta verificabile dell’emittente. Puoi riprovare più tardi o con un’altra connessione.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Chiudi'),
+          ),
+        ],
+      ),
+    );
   }
 
   String? error;
@@ -550,121 +632,13 @@ class _HomeState extends State<Home> {
     drainPending();
   }
 
-  Future<void> openWebsite(String address) async {
-    try {
-      if (await launchUrl(
-        Uri.parse(address),
-        mode: LaunchMode.externalApplication,
-      )) {
-        return;
-      }
-    } catch (_) {
-      // Keep the document available if a browser cannot be opened.
-    }
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Impossibile aprire il browser')),
-      );
-    }
-  }
-
-  void showInformation() {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        scrollable: true,
-        title: const Text('P7M Viewer'),
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Sviluppata da Vincenzo Curia',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            const Text('Versione $appVersion'),
-            const SizedBox(height: 12),
-            const Text(
-              'PDF e documenti P7M in una sola app, senza pubblicità e senza account.',
-            ),
-            const SizedBox(height: 16),
-            TextButton.icon(
-              onPressed: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute<void>(builder: (_) => const HelpPage())),
-              icon: const Icon(Icons.school_outlined),
-              label: const Text('Come funziona'),
-            ),
-            TextButton.icon(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const PrivacyPage()),
-              ),
-              icon: const Icon(Icons.privacy_tip_outlined),
-              label: const Text('Privacy'),
-            ),
-            TextButton.icon(
-              onPressed: () => openWebsite(privacyUrl),
-              icon: const Icon(Icons.open_in_new),
-              label: const Text('Informativa online'),
-            ),
-            TextButton.icon(
-              onPressed: () => openWebsite('mailto:$supportEmail'),
-              icon: const Icon(Icons.mail_outline),
-              label: const Text('Assistenza e privacy'),
-            ),
-            const SelectableText(supportEmail),
-            TextButton.icon(
-              onPressed: () => showLicensePage(
-                context: context,
-                applicationName: 'P7M Viewer',
-                applicationVersion: appVersion,
-                applicationLegalese: 'Sviluppata da Vincenzo Curia',
-              ),
-              icon: const Icon(Icons.code),
-              label: const Text('Licenze open source'),
-            ),
-            TextButton.icon(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                unawaited(clearDocuments());
-              },
-              icon: const Icon(Icons.cleaning_services_outlined),
-              label: const Text('Chiudi documento e pulisci temporanei'),
-            ),
-            const SizedBox(height: 8),
-            FilledButton.tonalIcon(
-              onPressed: () => openWebsite('https://vcuria.app/'),
-              icon: const Icon(Icons.language),
-              label: const Text('Scopri vcuria.app'),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'Disponibile anche per Windows: apri ed estrai i P7M sul tuo computer.',
-            ),
-            const SizedBox(height: 8),
-            TextButton.icon(
-              onPressed: () => openWebsite(
-                'https://github.com/vincenzocuria/P7m_Gratis/releases/latest',
-              ),
-              icon: const Icon(Icons.desktop_windows_outlined),
-              label: const Text('Versione desktop Windows'),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'I documenti vengono elaborati sul dispositivo. Il controllo facoltativo della revoca contatta gli emittenti dei certificati.',
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Chiudi'),
-          ),
-        ],
+  void openSettings() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => SettingsPage(
+        onClearDocuments: () => unawaited(clearDocuments()),
       ),
-    );
-  }
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -683,9 +657,9 @@ class _HomeState extends State<Home> {
             icon: const Icon(Icons.folder_open),
           ),
           IconButton(
-            onPressed: showInformation,
-            tooltip: 'Informazioni e sviluppatore',
-            icon: const Icon(Icons.help_outline),
+            onPressed: openSettings,
+            tooltip: 'Impostazioni',
+            icon: const Icon(Icons.settings_outlined),
           ),
         ],
       ),
@@ -791,36 +765,37 @@ class _HomeState extends State<Home> {
                                       : 'Controlla revoca online',
                                 ),
                               ),
-                              const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 12),
+                              if (checkingRevocation) ...[
+                                const SizedBox(height: 12),
+                                LinearProgressIndicator(
+                                  value: d.signers.isEmpty
+                                      ? null
+                                      : (revocationDone + 0.5) /
+                                            d.signers.length,
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Contatto gli emittenti dei certificati… ${revocationDone + 1 > d.signers.length ? d.signers.length : revocationDone + 1} di ${d.signers.length}',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 12),
                                 child: Text(
                                   'Controllo facoltativo: invia IP e identificativo del certificato agli emittenti, senza il documento. Alcuni servizi usano HTTP.',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
+                                      ),
                                 ),
                               ),
                               for (final (index, s) in d.signers.indexed)
-                                Card(
-                                  child: ListTile(
-                                    leading: Icon(
-                                      (s.integrity == false ||
-                                              assessments[index]?.trusted ==
-                                                  false ||
-                                              assessments[index]?.revocation ==
-                                                  RevocationStatus.revoked)
-                                          ? Icons.error_outline
-                                          : s.integrity == true &&
-                                                assessments[index]?.trusted ==
-                                                    true &&
-                                                assessments[index]
-                                                        ?.revocation ==
-                                                    RevocationStatus.good
-                                          ? Icons.check_circle_outline
-                                          : Icons.help_outline,
-                                    ),
-                                    title: Text(s.name),
-                                    subtitle: Text(
-                                      '${s.role.isEmpty ? '' : '${s.role}\n'}${s.detail}\n${timestampDetails[index]}\n${assessments[index]?.detail ?? 'Controllo certificato…'}\n${assessments[index]?.revocationDetail ?? 'Revoca non verificata'}\nScadenza certificato: ${s.expires?.toIso8601String().split('T').first ?? 'non disponibile'}',
-                                    ),
-                                  ),
+                                SignerCard(
+                                  signer: s,
+                                  assessment: assessments[index],
+                                  timestamp: timestampDetails[index],
                                 ),
                             ],
                           ),
@@ -1331,6 +1306,109 @@ class DocumentHeader extends StatelessWidget {
             icon: const Icon(Icons.share),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Scheda di un firmatario: esito in evidenza, colori dal tema.
+class SignerCard extends StatelessWidget {
+  const SignerCard({
+    super.key,
+    required this.signer,
+    required this.assessment,
+    required this.timestamp,
+  });
+  final SignerResult signer;
+  final CertificateAssessment? assessment;
+  final String timestamp;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final a = assessment;
+    final bad =
+        signer.integrity == false ||
+        a?.trusted == false ||
+        a?.revocation == RevocationStatus.revoked;
+    final good =
+        signer.integrity == true &&
+        a?.trusted == true &&
+        a?.revocation == RevocationStatus.good;
+    final color = bad
+        ? scheme.error
+        : good
+        ? theme.status.success
+        : scheme.onSurfaceVariant;
+    final revocationColor = switch (a?.revocation) {
+      RevocationStatus.revoked => scheme.error,
+      RevocationStatus.good => theme.status.success,
+      _ => scheme.onSurfaceVariant,
+    };
+    final expires = signer.expires;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  bad
+                      ? Icons.error_outline
+                      : good
+                      ? Icons.check_circle_outline
+                      : Icons.help_outline,
+                  color: color,
+                  semanticLabel: bad
+                      ? 'Problema'
+                      : good
+                      ? 'Verificata'
+                      : 'Non accertata',
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(signer.name, style: theme.textTheme.titleMedium),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              [
+                if (signer.role.isNotEmpty) signer.role,
+                signer.detail,
+                timestamp,
+                a?.detail ?? 'Controllo certificato…',
+                'Scadenza certificato: ${expires == null ? 'non disponibile' : '${expires.day.toString().padLeft(2, '0')}/${expires.month.toString().padLeft(2, '0')}/${expires.year}'}',
+              ].join('\n'),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.wifi_tethering, size: 18, color: revocationColor),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    a?.revocationDetail ?? 'Revoca non verificata',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: a?.revocation == RevocationStatus.unknown
+                          ? scheme.onSurface
+                          : revocationColor,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

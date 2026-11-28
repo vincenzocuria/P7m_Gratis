@@ -2,6 +2,8 @@
 // Rendering nativo Flutter con le stesse sezioni del foglio di stile
 // ufficiale AdE (fattura ordinaria e semplificata), tutto offline.
 import 'package:flutter/material.dart';
+
+import 'app_theme.dart';
 import 'package:flutter/services.dart';
 
 import 'core/fatturapa.dart';
@@ -668,9 +670,7 @@ class NotificaView extends StatelessWidget {
     final scheme = theme.colorScheme;
     final good = n.buonEsito;
     final color = good == true
-        ? (theme.brightness == Brightness.dark
-              ? const Color(0xff7fd99a)
-              : const Color(0xff1b7f3b))
+        ? theme.status.success
         : good == false
         ? scheme.error
         : scheme.primary;
