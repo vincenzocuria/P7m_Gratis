@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-const appVersion = '1.4.1 (18)';
+const appVersion = '1.4.2 (19)';
 const privacyUrl = 'https://vincenzocuria.github.io/P7m_Gratis/privacy.html';
 const supportEmail = 'support@vcuria.app';
 
@@ -47,7 +47,7 @@ class HelpPage extends StatelessWidget {
         _HelpCard(
           Icons.cleaning_services_outlined,
           'I tuoi file restano tuoi',
-          'Da Informazioni (l’icona con il punto interrogativo, in alto) puoi chiudere il documento e pulire le copie temporanee. Gli originali e i file che hai salvato non vengono eliminati. Privacy e guida sono disponibili anche senza connessione.',
+          'Da Impostazioni (l’icona a ingranaggio, in alto) puoi chiudere il documento e pulire le copie temporanee. Gli originali e i file che hai salvato non vengono eliminati. Privacy e guida sono disponibili anche senza connessione.',
         ),
       ],
     ),

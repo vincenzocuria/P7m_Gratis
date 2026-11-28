@@ -203,18 +203,22 @@ void main() {
     await tester.pumpWidget(const P7mApp());
     expect(find.text('Apri un P7M o PDF'), findsOneWidget);
   });
-  testWidgets('Informazioni sviluppatore, sito e versione desktop', (
+  testWidgets('Impostazioni: editore, sviluppatore, sito e versione desktop', (
     tester,
   ) async {
     await tester.pumpWidget(const P7mApp());
-    await tester.tap(find.byTooltip('Informazioni e sviluppatore'));
+    await tester.tap(find.byTooltip('Impostazioni'));
     await tester.pumpAndSettle();
-    expect(find.text('Sviluppata da Vincenzo Curia'), findsOneWidget);
+    expect(find.text('Impostazioni'), findsOneWidget);
+    expect(
+      find.text('Pubblicata da Multimedia Services di Amato Helena\nSviluppata da Vincenzo Curia'),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(find.text('Versione per Windows'), 200);
     expect(find.text('Scopri vcuria.app'), findsOneWidget);
-    expect(find.text('Versione desktop Windows'), findsOneWidget);
-    await tester.tap(find.text('Chiudi'));
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(find.text('Sviluppata da Vincenzo Curia'), findsNothing);
+    expect(find.text('Impostazioni'), findsNothing);
   });
   testWidgets('Schermo piccolo senza overflow', (tester) async {
     tester.view.physicalSize = const Size(320, 480);

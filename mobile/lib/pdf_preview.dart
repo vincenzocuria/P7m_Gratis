@@ -182,6 +182,8 @@ class _PasswordPdfPreviewState extends State<PasswordPdfPreview> {
       key: ValueKey(_ref.key),
       controller: _controller,
       params: PdfViewerParams(
+        // Fondo attorno alle pagine dal tema (le pagine restano bianche come il PDF).
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         sizeDelegateProvider: const PdfViewerSizeDelegateProviderLegacy(
           maxScale: 8,
           minScale: 0.25,
