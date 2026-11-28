@@ -1,0 +1,213 @@
+0Ç*Î	*ÜHÜ˜†Ç*‹0Ç*ÿ10	`ÜHe0Ç 	*ÜHÜ˜†ÇˆÇÚ<?xml version="1.0" encoding="UTF-8"?>
+<p:FatturaElettronica versione="FPA12" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" 
+xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2" 
+xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+xsi:schemaLocation="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2 http://www.fatturapa.gov.it/export/fatturazione/sdi/fatturapa/v1.2/Schema_del_file_xml_FatturaPA_versione_1.2.xsd">
+  <FatturaElettronicaHeader>
+    <DatiTrasmissione>
+      <IdTrasmittente>
+        <IdPaese>IT</IdPaese>
+        <IdCodice>01234567890</IdCodice>
+      </IdTrasmittente>
+      <ProgressivoInvio>00001</ProgressivoInvio>
+      <FormatoTrasmissione>FPA12</FormatoTrasmissione>
+      <CodiceDestinatario>AAAAAA</CodiceDestinatario>
+    </DatiTrasmissione>
+    <CedentePrestatore>
+      <DatiAnagrafici>
+        <IdFiscaleIVA>
+          <IdPaese>IT</IdPaese>
+          <IdCodice>01234567890</IdCodice>
+        </IdFiscaleIVA>
+        <Anagrafica>
+          <Denominazione>ALPHA SRL</Denominazione>
+        </Anagrafica>
+        <RegimeFiscale>RF01</RegimeFiscale>
+      </DatiAnagrafici>
+      <Sede>
+        <Indirizzo>VIALE ROMA 543</Indirizzo>
+        <CAP>07100</CAP>
+        <Comune>SASSARI</Comune>
+        <Provincia>SS</Provincia>
+        <Nazione>IT</Nazione>
+      </Sede>
+    </CedentePrestatore>
+    <CessionarioCommittente>
+      <DatiAnagrafici>
+        <CodiceFiscale>09876543210</CodiceFiscale>
+        <Anagrafica>
+          <Denominazione>AMMINISTRAZIONE BETA</Denominazione>
+        </Anagrafica>
+      </DatiAnagrafici>
+      <Sede>
+        <Indirizzo>VIA TORINO 38-B</Indirizzo>
+        <CAP>00145</CAP>
+        <Comune>ROMA</Comune>
+        <Provincia>RM</Provincia>
+        <Nazione>IT</Nazione>
+      </Sede>
+    </CessionarioCommittente>
+  </FatturaElettronicaHeader>
+  <FatturaElettronicaBody>
+    <DatiGenerali>
+      <DatiGeneraliDocumento>
+        <TipoDocumento>TD01</TipoDocumento>
+        <Divisa>EUR</Divisa>
+        <Data>2017-01-18</Data>
+        <Numero>12</Numero>
+        <Causale>LA FATTURA FA RIFERIMENTO AD UNA OPERAZIONE AAAA BBBBBBBBBBBBBBBBBB CCC DDDDDDDDDDDDDDD E FFFFFFFFFFFFFFFFFFFF GGGGGGGGGG HHHHHHH II LLLLLLLLLLLLLLLLL MMM NNNNN OO PPPPPPPPPPP QQQQ RRRR SSSSSSSSSSSSSS</Causale>
+        <Causale>SEGUE DESCRIZIONE CAUSALE NEL CASO IN CUI NON SIANO STATI SUFFICIENTI 200 CARATTERI AAAAAAAAAAA BBBBBBBBBBBBBBBBB</Causale>
+      </DatiGeneraliDocumento>
+      <DatiOrdineAcquisto>
+        <RiferimentoNumeroLinea>1</RiferimentoNumeroLinea>
+        <IdDocumento>66685</IdDocumento>
+        <NumItem>1</NumItem>
+        <CodiceCUP>123abc</CodiceCUP>
+	    <CodiceCIG>456def</CodiceCIG>
+      </DatiOrdineAcquisto>
+      <DatiContratto>
+	    <RiferimentoNumeroLinea>1</RiferimentoNumeroLinea>
+	    <IdDocumento>123</IdDocumento>
+	    <Data>2012-09-01</Data>
+	    <NumItem>5</NumItem>
+	    <CodiceCUP>123abc</CodiceCUP>
+	    <CodiceCIG>456def</CodiceCIG>
+      </DatiContratto>
+      <DatiConvenzione>
+	    <RiferimentoNumeroLinea>1</RiferimentoNumeroLinea>
+	    <IdDocumento>456</IdDocumento>
+	    <NumItem>5</NumItem>
+	    <CodiceCUP>123abc</CodiceCUP>
+	    <CodiceCIG>456def</CodiceCIG>
+      </DatiConvenzione>
+      <DatiRicezione>
+	    <RiferimentoNumeroLinea>1</RiferimentoNumeroLinea>
+	    <IdDocumento>789</IdDocumento>
+	    <NumItem>5</NumItem>
+	    <CodiceCUP>123abc</CodiceCUP>
+	    <CodiceCIG>456def</CodiceCIG>
+      </DatiRicezione>
+      <DatiTrasporto>
+	    <DatiAnagraficiVettore>				
+	      <IdFiscaleIVA>
+	        <IdPaese>IT</IdPaese>
+	        <IdCodice>24681012141</IdCodice>
+	      </IdFiscaleIVA>
+    	  <Anagrafica>
+	        <Denominazione>Trasporto spa</Denominazione>
+	      </Anagrafica>
+	    </DatiAnagraficiVettore>
+	    <DataOraConsegna>2017-01-10T16:46:12.000+02:00</DataOraConsegna>
+      </DatiTrasporto>
+    </DatiGenerali>
+    <DatiBeniServizi>
+      <DettaglioLinee>
+        <NumeroLinea>1</NumeroLinea>
+        <Descrizione>LA DESCRIZIONE DELLA FORNITURA PUO' SUPERARE I CENTO CARATTERI CHE RAPPRESENTAVANO IL PRECEDENTE LIMITE DIMENSIONALE. TALE LIMITE NELLA NUOVA VERSIONE E' STATO PORTATO A MILLE CARATTERI</Descrizione>
+        <Quantita>5.00</Quantita>
+        <PrezzoUnitario>1.00</PrezzoUnitario>
+        <PrezzoTotale>5.00</PrezzoTotale>
+        <AliquotaIVA>22.00</AliquotaIVA>
+      </DettaglioLinee>
+      <DettaglioLinee>
+        <NumeroLinea>2</NumeroLinea>
+        <Descrizione>FORNITURE VARIE PER UFFICIO</Descrizione>
+        <Quantita>10.00</Quantita>
+        <PrezzoUnitario>2.00</PrezzoUnitario>
+        <PrezzoTotale>20.00</PrezzoTotale>
+        <AliquotaIVA>22.00</AliquotaIVA>
+      </DettaglioLinee>
+      <DatiRiepilogo>
+        <AliquotaIVA>22.00</AliquotaIVA>
+        <ImponibileImporto>25.00</ImponibileImporto>
+        <Imposta>5.50</Imposta>
+        <EsigibilitaIVA>I</EsigibilitaIVA>
+      </DatiRiepilogo>
+    </DatiBeniServizi>
+    <DatiPagamento>
+      <CondizioniPagamento>TP01</CondizioniPagamento>
+      <DettaglioPagamento>
+        <ModalitaPagamento>MP01</ModalitaPagamento>
+        <DataScadenzaPagamento>2017-02-18</DataScadenzaPagamento>
+        <ImportoPagamento>30.50</ImportoPagamento>
+      </DettaglioPagamento>
+    </DatiPagamento>
+  </FatturaElettronicaBody>
+  <FatturaElettronicaBody>
+    <DatiGenerali>
+      <DatiGeneraliDocumento>
+        <TipoDocumento>TD01</TipoDocumento>
+        <Divisa>EUR</Divisa>
+        <Data>2017-01-20</Data>
+        <Numero>456</Numero>
+        <Causale>LA FATTURA FA RIFERIMENTO AD UNA OPERAZIONE AAAA BBBBBBBBBBBBBBBBBB CCC DDDDDDDDDDDDDDD E FFFFFFFFFFFFFFFFFFFF GGGGGGGGGG HHHHHHH II LLLLLLLLLLLLLLLLL MMM NNNNN OO PPPPPPPPPPP QQQQ RRRR SSSSSSSSSSSSSS</Causale>
+        <Causale>SEGUE DESCRIZIONE CAUSALE NEL CASO IN CUI NON SIANO STATI SUFFICIENTI 200 CARATTERI AAAAAAAAAAA BBBBBBBBBBBBBBBBB</Causale>
+      </DatiGeneraliDocumento>
+      <DatiOrdineAcquisto>
+        <RiferimentoNumeroLinea>1</RiferimentoNumeroLinea>
+        <IdDocumento>85666</IdDocumento>
+        <NumItem>1</NumItem>
+        <CodiceCUP>123abc</CodiceCUP>
+	    <CodiceCIG>456def</CodiceCIG>
+      </DatiOrdineAcquisto>
+      <DatiContratto>
+	    <RiferimentoNumeroLinea>1</RiferimentoNumeroLinea>
+	    <IdDocumento>321</IdDocumento>
+	    <Data>2016-09-01</Data>
+	    <NumItem>5</NumItem>
+	    <CodiceCUP>123abc</CodiceCUP>
+	    <CodiceCIG>456def</CodiceCIG>
+      </DatiContratto>
+      <DatiConvenzione>
+	    <RiferimentoNumeroLinea>1</RiferimentoNumeroLinea>
+	    <IdDocumento>654</IdDocumento>
+	    <NumItem>5</NumItem>
+	    <CodiceCUP>123abc</CodiceCUP>
+	    <CodiceCIG>456def</CodiceCIG>
+      </DatiConvenzione>
+      <DatiRicezione>
+	    <RiferimentoNumeroLinea>1</RiferimentoNumeroLinea>
+	    <IdDocumento>987</IdDocumento>
+	    <NumItem>5</NumItem>
+	    <CodiceCUP>123abc</CodiceCUP>
+	    <CodiceCIG>456def</CodiceCIG>
+      </DatiRicezione>
+    </DatiGenerali>
+    <DatiBeniServizi>
+      <DettaglioLinee>
+        <NumeroLinea>1</NumeroLinea>
+        <Descrizione>PRESTAZIONE DEL SEGUENTE SERVIZIO PROFESSIONALE: LA DESCRIZIONE DELLA PRESTAZIONE PUO' SUPERARE I CENTO CARATTERI CHE RAPPRESENTAVANO IL PRECEDENTE LIMITE DIMENSIONALE. TALE LIMITE NELLA NUOVA VERSIONE E' STATO PORTATO A MILLE CARATTERI</Descrizione>
+        <PrezzoUnitario>2000.00</PrezzoUnitario>
+        <PrezzoTotale>2000.00</PrezzoTotale>
+        <AliquotaIVA>22.00</AliquotaIVA>
+      </DettaglioLinee>
+      <DatiRiepilogo>
+        <AliquotaIVA>22.00</AliquotaIVA>
+        <ImponibileImporto>2000.00</ImponibileImporto>
+        <Imposta>440.00</Imposta>
+        <EsigibilitaIVA>I</EsigibilitaIVA>
+      </DatiRiepilogo>
+    </DatiBeniServizi>
+    <DatiPagamento>
+      <CondizioniPagamento>TP01</CondizioniPagamento>
+      <DettaglioPagamento>
+        <ModalitaPagamento>MP19</ModalitaPagamento>
+        <DataScadenzaPagamento>2017-02-20</DataScadenzaPagamento>
+        <ImportoPagamento>2440.00</ImportoPagamento>
+      </DettaglioPagamento>
+    </DatiPagamento>
+  </FatturaElettronicaBody>
+</p:FatturaElettronica>†Ç0Ç„0ÇÀ†.?ÅEûÙÄ‘ãÅ£˝™QÒ¥{†û0	*ÜHÜ˜ 0y10	UIT1*0(U
+!Demo Trust Services S.p.A. (TEST)10UCertificati di prova10UDemo Qualified CA TEST0261031080109Z361028080109Z0y10	UIT1*0(U
+!Demo Trust Services S.p.A. (TEST)10UCertificati di prova10UDemo Qualified CA TEST0Ç"0	*ÜHÜ˜ Ç 0Ç
+Ç ƒp‚Ó´ö T5vß |ËS¥·"Ô_d2eJ‹ΩZf˚¥9˛§Ú}—.Åâ>lq1Ú¬?ˇl6ˆÎ‚±-J+»Åï6⁄À$£—ÅíSX§∏!|ï’lñ\_m(t~Z±=MoõTÎÂ7ê†R3qè˝≥¬æë¨:Á!Iπe™)Ù–]™ÁEÚyIûr™?±FTôá]kÎ2ÿ◊^Cp9>Ó8AQaÅåZ˜ ∂UçµIÚÔˆku˙7\…1√˝$˝a'$õ—{cõ œÉm]Ÿ∂ Ê2[+j¬∆@EPÜx¢Eµ<_DÊ/Zº>≤4’65¸:™«gP¬ﬂÚÀ∑©lƒ˘ £c0a0UrU£ÿ^åo?)Á'”Ù‹V∑˘Ó!0Uˇ0ˇ0Uˇ0U#0ÄrU£ÿ^åo?)Á'”Ù‹V∑˘Ó!0	*ÜHÜ˜ Ç øqGßÀ,b^≈q∏;Ü‘?&Â,[ì¡ÿbM#∫H}Åù√∫¶√q∞PuÒíSEGàKÆ„ÛT}.îk≥≠VÈ÷JŸ Ñ$òe(k_Yõ?FïŒ˙≠Hlñ¸LÂÙÑ˘éê v±>0Syí˘πh∏M»`û’¶é*w°_ﬁUV£a%L¬"[›mP+.™ßXæ(ÿDm6˝g·àsÃm∫k·π¯Ì«99Ÿ…Q∑≠`Â≥ÂáŒ .é/“Ë4I„¯g64.PÊfˆ˙6nëI’hº6Kz°tî‰€<c# ï"O-åº #ÍËUòtvÏ˝j≈èÒ=ƒºπ¥%(,0Ç(0Ç† ‹'C¢W´Õ	ﬂ˛uÕ}äÀ∑˜0	*ÜHÜ˜ 0y10	UIT1*0(U
+!Demo Trust Services S.p.A. (TEST)10UCertificati di prova10UDemo Qualified CA TEST0261031080110Z291030080110Z0Åß10	UIT1(0&U
+Officine Lombarde Arredi S.r.l.10UFERRETTI10U*LAURA10ULAURA FERRETTI10UTINIT-FRRLRA80A41F205X10U.TEST20260Ç"0	*ÜHÜ˜ Ç 0Ç
+Ç ≤P«l)0ñZÑ7øv_‚câÓ"~g\êfJ`ÖÈ~FzîíWËÅÿ√gWó4˘Gr\C;Ä¸ehÅ.ö‰¿˙¯G ´Üù°Ô˚bœÙΩ`ù#Kp9*÷MVèÁ6SæˆﬁOî≠¸9a’LM&”‚L«±≥(qIçãûk›“"C~åQ˝)&Ë¿Hd‘÷ø_5ªµ’Ä¨8
+[ÈÀ[‘Y—®!
+v~‹∫çÒt‚¿õ“9'ıÉòã–üÚ≈liiö”!98¢ÏO2¬k8aMhoÄ›	Âw~Ã+!À¯ß+˜ÅçíìG≠{ÉöFHk‹vñá±&Ó‡≈™ £y0w0Uˇ0 0Uˇ@0UÀ“'@^<§êe*ÍÎèíû0U#0ÄrU£ÿ^åo?)Á'”Ù‹V∑˘Ó!0U 00
++Üç0	*ÜHÜ˜ Ç CÙ5°kì¸&fA≠˛,ÛŒµ‚ŒäG~oSÁ◊ïˇEŒolÇÓˇ’Î¡ò›ÛSñ<rKè≈…†úkNˆÖÚ’¢Œ±s-ãhì◊èS £Û4õÎôrvyòùCMS*8Sø4ä´¿p˙·ãµ(Zùÿ9z‰	OBJ<ü>fAîNÿce¿‚Sıπ∑Ëñπ∫^Ê”R©X“e¶~ΩãFt6B)ˆ~oÖ˙5ƒSWKTD5Èáßˆ•Z∏úf\¡‡˚†\!Œ˘L›wÿßŸé¸Xt”:∑Wä√Ã‡"ﬂë–ÏæIÁzÇjVßˇG µı•õxƒ,Ìû€±›i1Ç¢0Çû0Åë0y10	UIT1*0(U
+!Demo Trust Services S.p.A. (TEST)10UCertificati di prova10UDemo Qualified CA TEST ‹'C¢W´Õ	ﬂ˛uÕ}äÀ∑˜0	`ÜHe†Å‰0	*ÜHÜ˜	1	*ÜHÜ˜0	*ÜHÜ˜	1261128110519Z0/	*ÜHÜ˜	1" :œ‡2+L∆1/9}-@˜Ê“øyÁ4wû›Ò7Ñ]µ|Pk0y	*ÜHÜ˜	1l0j0	`ÜHe*0	`ÜHe0	`ÜHe0
+*ÜHÜ˜0*ÜHÜ˜ Ä0*ÜHÜ˜@0+0*ÜHÜ˜(0	*ÜHÜ˜ Ç sÆ~±j·ü ˇﬁ.Æõ±>a<Œ4`c=C¨.ç©†îdÚ:/´˜qà¡7Tqë3óõ»ÀÃ∞ãWMô¡Ñ.«˚Noù©◊Ti	œX[¶%'I@hÙJB·_∑MπWn^M®J¡ÌŸ&ÉbŸÆBÃÇö;Øæ´kFÔˆ?≤ı
+ÓcSµYî«A-5+Â0`Ú
+Ïxù¯A∑≠’'≥∑⁄ìC™‡¬¸qÜπËà”OU#HùªssI.ÒÆ√ﬁÀ≈Gj≠":5.≤ãÔ"∑™¯’‡†ëeÈnËxµ¬Úbâ∫o≤ô†¸‹∂∞ç˝”¬,'ˆ†*è›aà{É™›‡î

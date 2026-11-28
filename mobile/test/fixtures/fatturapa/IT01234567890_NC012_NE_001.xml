@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<types:NotificaEsito xmlns:types="http://www.fatturapa.gov.it/sdi/messaggi/v1.0" versione="1.0">
+  <IdentificativoSdI>15623478999</IdentificativoSdI>
+  <NomeFile>IT01234567890_NC012.xml</NomeFile>
+  <EsitoCommittente versione="1.0">
+    <IdentificativoSdI>15623478999</IdentificativoSdI>
+    <RiferimentoFattura><NumeroFattura>NC-12</NumeroFattura><AnnoFattura>2026</AnnoFattura></RiferimentoFattura>
+    <Esito>EC02</Esito>
+    <Descrizione>Manca il codice CIG</Descrizione>
+  </EsitoCommittente>
+  <MessageId>555</MessageId>
+</types:NotificaEsito>

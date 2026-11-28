@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<types:NotificaScarto xmlns:types="http://www.fatturapa.gov.it/sdi/messaggi/v1.0" versione="1.0">
+  <IdentificativoSdI>15623478901</IdentificativoSdI>
+  <NomeFile>IT01234567890_A1B2C.xml</NomeFile>
+  <DataOraRicezione>2026-10-14T18:22:05.000+02:00</DataOraRicezione>
+  <ListaErrori>
+    <Errore><Codice>00305</Codice><Descrizione>1.4.1.1.2 IdCodice non valido : 09876543211</Descrizione><Suggerimento>Verificare la partita IVA del cessionario</Suggerimento></Errore>
+    <Errore><Codice>00423</Codice><Descrizione>2.2.1.11 PrezzoTotale non calcolato secondo le specifiche tecniche (linea 2)</Descrizione></Errore>
+    <Errore><Codice>99999</Codice><Descrizione>Errore di prova con codice sconosciuto</Descrizione></Errore>
+  </ListaErrori>
+  <MessageId>9876543210</MessageId>
+</types:NotificaScarto>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ns2:FatturaElettronicaSemplificata xmlns:ns2="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.0" versione="FSM10">
+  <FatturaElettronicaHeader>
+    <DatiTrasmissione>
+      <IdTrasmittente><IdPaese>IT</IdPaese><IdCodice>01234567890</IdCodice></IdTrasmittente>
+      <ProgressivoInvio>S0001</ProgressivoInvio>
+      <FormatoTrasmissione>FSM10</FormatoTrasmissione>
+      <CodiceDestinatario>0000000</CodiceDestinatario>
+    </DatiTrasmissione>
+    <CedentePrestatore>
+      <IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>01234567890</IdCodice></IdFiscaleIVA>
+      <Denominazione>Bar Centrale di Rossi Paolo</Denominazione>
+      <Sede><Indirizzo>Piazza Duomo</Indirizzo><NumeroCivico>2</NumeroCivico><CAP>50122</CAP><Comune>Firenze</Comune><Provincia>FI</Provincia><Nazione>IT</Nazione></Sede>
+      <RegimeFiscale>RF01</RegimeFiscale>
+    </CedentePrestatore>
+    <CessionarioCommittente>
+      <IdentificativiFiscali><IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>09876543210</IdCodice></IdFiscaleIVA></IdentificativiFiscali>
+      <AltriDatiIdentificativi><Denominazione>Studio Tecnico Valtorta &amp; Associati</Denominazione><Sede><Indirizzo>Corso Garibaldi</Indirizzo><CAP>40121</CAP><Comune>Bologna</Comune><Provincia>BO</Provincia><Nazione>IT</Nazione></Sede></AltriDatiIdentificativi>
+    </CessionarioCommittente>
+  </FatturaElettronicaHeader>
+  <FatturaElettronicaBody>
+    <DatiGenerali><DatiGeneraliDocumento><TipoDocumento>TD07</TipoDocumento><Divisa>EUR</Divisa><Data>2026-11-27</Data><Numero>S/118</Numero></DatiGeneraliDocumento></DatiGenerali>
+    <DatiBeniServizi><Descrizione>Pranzo di lavoro 3 coperti</Descrizione><Importo>66.00</Importo><DatiIVA><Imposta>6.00</Imposta></DatiIVA></DatiBeniServizi>
+    <DatiBeniServizi><Descrizione>Caffetteria</Descrizione><Importo>12.20</Importo><DatiIVA><Imposta>2.20</Imposta></DatiIVA></DatiBeniServizi>
+  </FatturaElettronicaBody>
+</ns2:FatturaElettronicaSemplificata>
