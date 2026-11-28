@@ -1,6 +1,13 @@
-# P7M Viewer PA 2.2.0
+# P7M Viewer PA 2.4.2
 
-Viewer Windows gratuito per estrarre e consultare documenti CAdES/PKCS#7, PAdES, XAdES, ASiC, PDF, XML, immagini e testo. Sviluppato da Vincenzo Curia.
+Viewer Windows gratuito per estrarre e consultare documenti CAdES/PKCS#7, PAdES, XAdES, ASiC, PDF, XML, immagini e testo. Pubblicato da Multimedia Services di Amato Helena.
+
+## Download
+
+- **Windows 2.4.2:** [installer](https://github.com/vincenzocuria/P7m_Gratis/releases/latest/download/P7MViewer_Setup.exe) (`P7MViewer_Setup.exe`) e [portable](https://github.com/vincenzocuria/P7m_Gratis/releases/download/v2.4.2/P7MViewer_Portable_v2.4.2.zip) (`P7MViewer_Portable_v2.4.2.zip`). Release: https://github.com/vincenzocuria/P7m_Gratis/releases/tag/v2.4.2
+- **Android 1.4.0 (in revisione su Play):** apre .p7m e legge la FatturaPA (.xml / .xml.p7m, lotti, allegati, PDF di cortesia e ricevute dello SdI). [Google Play](https://play.google.com/store/apps/details?id=app.vcuria.p7m_gratis) · [scheda sul sito](https://vcuria.app/apps/p7m-gratis)
+
+La 2.4.2 salva per prima il file .p7m originale firmato, mostra «senza password» solo se il PDF è davvero protetto e apre i .p7m in Base64 (come arrivano da PEC e posta).
 
 ## Verifiche e significato dei risultati
 
@@ -47,7 +54,7 @@ L'applicazione è in `dist/P7MViewer/P7MViewer.exe`, il setup in `dist/P7MViewer
 
 Controllo tramite GitHub Releases, con download del solo asset `P7MViewer_Setup.exe`. Il SHA-256 fornito dall'API GitHub viene verificato prima dell'esecuzione. Asset senza digest e versioni prerelease/malformate non vengono installati. Il digest protegge da corruzione o sostituzione nel download; non sostituisce una firma Authenticode del publisher.
 
-La 2.2.0 verifica le firme PAdES, XAdES e ASiC, oltre alle buste CAdES. All'avvio l'app installata confronta la propria versione con GitHub Releases e, se trova una stabile più recente con `P7MViewer_Setup.exe`, propone l'installer. La 2.1.2 resta la release che sistema i nomi di esportazione con punti interni.
+Dalla 2.2.0 il programma verifica anche le firme PAdES, XAdES e ASiC, oltre alle buste CAdES. La 2.4.2 corregge il salvataggio (originale firmato come prima scelta) e mostra la copia PDF senza password solo se serve davvero. All'avvio l'app installata confronta la propria versione con GitHub Releases e, se trova una stabile più recente con `P7MViewer_Setup.exe`, propone l'installer.
 
 
 ## Ambito
