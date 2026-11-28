@@ -93,7 +93,7 @@ class PdfSecurityTests(unittest.TestCase):
             self.assertEqual(window.pdf_document.pageCount(), 1)
             with tempfile.TemporaryDirectory() as folder:
                 path = os.path.join(folder, 'saved.p7m')
-                with patch('p7m_viewer.QInputDialog.getItem', return_value=('Originale ricevuto', True)), \
+                with patch('p7m_viewer.QInputDialog.getItem', side_effect=lambda parent, title, label, items, *a, **k: (items[0], True)), \
                      patch('p7m_viewer.QFileDialog.getSaveFileName', return_value=(path, '')), \
                      patch('p7m_viewer.QMessageBox.information'):
                     window.export_payload()
