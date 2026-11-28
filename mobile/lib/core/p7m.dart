@@ -5,6 +5,7 @@ import 'package:pkcs7/pkcs7.dart' show X509;
 import 'package:pointycastle/export.dart';
 import 'package:pointycastle/asn1.dart';
 
+import 'fatturapa.dart' show looksLikeXml;
 import 'office_preview.dart' show isOle2, oleExtension;
 import 'pades.dart';
 
@@ -53,11 +54,15 @@ class P7mDocument {
   final Uint8List? originalBytes;
   final String? originalName;
   final bool pdfSignaturesUncertain;
+
+  /// File non firmato diverso dal PDF (es. fattura elettronica .xml).
+  final bool isPlainFile;
   const P7mDocument(
     this.bytes,
     this.name,
     this.signers, {
     this.isPlainPdf = false,
+    this.isPlainFile = false,
     this.originalBytes,
     this.originalName,
     this.pdfSignaturesUncertain = false,
@@ -71,6 +76,7 @@ P7mDocument decodeDocument((Uint8List, String) input) {
     document.name,
     document.signers,
     isPlainPdf: document.isPlainPdf,
+    isPlainFile: document.isPlainFile,
     originalBytes: input.$1,
     originalName: input.$2.split(RegExp(r'[/\\]')).last,
     // Conservative indication: encrypted objects may hide signature dictionaries.
@@ -90,6 +96,19 @@ P7mDocument _decodeDocument((Uint8List, String) input) {
         .last
         .replaceAll(RegExp(r'[\x00-\x1f]'), '_');
     return P7mDocument(bytes, name, verifyPades(bytes), isPlainPdf: true);
+  }
+  // XML non firmato (fattura elettronica, notifica SdI, XML con firma XAdES).
+  if (looksLikeXml(bytes)) {
+    final name = input.$2
+        .split(RegExp(r'[/\\]'))
+        .last
+        .replaceAll(RegExp(r'[\x00-\x1f]'), '_');
+    return P7mDocument(
+      bytes,
+      name.isEmpty ? 'documento.xml' : name,
+      const [],
+      isPlainFile: true,
+    );
   }
   final extension = input.$2.toLowerCase().split('.').last;
   if (['tsd', 'm7m'].contains(extension) &&

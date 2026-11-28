@@ -16,8 +16,11 @@ import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'core/fatturapa.dart';
 import 'core/p7m.dart';
 import 'core/temporary_files.dart';
+import 'fattura_pdf.dart';
+import 'fattura_view.dart';
 import 'help.dart';
 import 'pdf_preview.dart';
 import 'pdf_export.dart';
@@ -48,6 +51,8 @@ class _HomeState extends State<Home> {
   P7mDocument? doc;
   // Text preview of a Word/ODF document, computed once per document.
   Future<String?>? officePreview;
+  // Fattura elettronica o notifica SdI, analizzata una volta per documento.
+  Future<XmlContent>? xmlContent;
   bool busy = false;
   bool exporting = false;
   late final Future<void> startupCleanup;
@@ -104,6 +109,9 @@ class _HomeState extends State<Home> {
       officePreview =
           officeExtensions.contains(document.name.toLowerCase().split('.').last)
           ? compute(officeText, document.bytes)
+          : null;
+      xmlContent = looksLikeXml(document.bytes)
+          ? compute(parseXmlContent, document.bytes)
           : null;
       assessments = List.filled(document.signers.length, null);
       timestampDetails = List.filled(
@@ -303,14 +311,20 @@ class _HomeState extends State<Home> {
     }
   }
 
-  Future<void> export(bool share, {bool withoutPassword = false}) async {
+  Future<void> export(
+    bool share, {
+    bool withoutPassword = false,
+    SaveChoice? forced,
+  }) async {
     final d = doc;
     if (d == null || exporting) return;
     setState(() => exporting = true);
     try {
       var bytes = d.bytes;
       var name = d.name;
-      final isP7m = !d.isPlainPdf && d.originalBytes != null;
+      final isP7m = !d.isPlainPdf && !d.isPlainFile && d.originalBytes != null;
+      final fattura = (await xmlContent)?.fattura;
+      if (!mounted) return;
       // Offer password removal only when the PDF really cannot be opened
       // without a password. PDFs with only permission restrictions (owner
       // password) or with "/Encrypt" in their text open freely.
@@ -322,7 +336,9 @@ class _HomeState extends State<Home> {
       SaveChoice? choice;
       if (withoutPassword) {
         choice = SaveChoice.removePassword;
-      } else if (isP7m || needsPassword) {
+      } else if (forced != null) {
+        choice = forced;
+      } else if (isP7m || needsPassword || fattura != null) {
         choice = await showModalBottomSheet<SaveChoice>(
           context: context,
           showDragHandle: false,
@@ -331,6 +347,7 @@ class _HomeState extends State<Home> {
             share: share,
             offerOriginal: isP7m,
             offerRemovePassword: needsPassword,
+            offerReadablePdf: fattura != null,
             originalExtension: isP7m
                 ? signedExtension(d.originalName ?? '')
                 : null,
@@ -344,6 +361,15 @@ class _HomeState extends State<Home> {
       if (choice == SaveChoice.original) {
         bytes = d.originalBytes!;
         name = originalSaveName(d.originalName ?? '');
+      } else if (choice == SaveChoice.readablePdf) {
+        if (fattura == null) return;
+        bytes = await buildFatturaPdf(
+          fattura,
+          nomeFile: d.originalName ?? d.name,
+          firmata: isP7m,
+        );
+        if (!mounted) return;
+        name = fatturaPdfName(fattura, d.originalName ?? d.name);
       } else if (choice == SaveChoice.removePassword) {
         final consent = await showDialog<bool>(
           context: context,
@@ -382,30 +408,7 @@ class _HomeState extends State<Home> {
         name =
             '${name.replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), '')}_senza_password.pdf';
       }
-      await startupCleanup;
-      if (share) {
-        final file = await TemporaryFiles.createExport(bytes, name);
-        if (!mounted) return;
-        final box = context.findRenderObject() as RenderBox?;
-        await SharePlus.instance.share(
-          ShareParams(
-            files: [XFile(file.path)],
-            fileNameOverrides: [TemporaryFiles.exportName(name)],
-            sharePositionOrigin: box == null
-                ? null
-                : box.localToGlobal(Offset.zero) & box.size,
-          ),
-        );
-      } else {
-        final saved = await FilePicker.saveFile(
-          fileName: TemporaryFiles.exportName(name),
-          bytes: bytes,
-        );
-        if (mounted && saved != null) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text('Documento salvato')));
-        }
-      }
+      await deliver(bytes, name, share: share);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -417,12 +420,89 @@ class _HomeState extends State<Home> {
     }
   }
 
+  /// Salva (scegliendo la cartella) o condivide una copia dei byte.
+  Future<void> deliver(
+    Uint8List bytes,
+    String name, {
+    required bool share,
+    String savedMessage = 'Documento salvato',
+  }) async {
+    await startupCleanup;
+    if (!mounted) return;
+    if (share) {
+      final file = await TemporaryFiles.createExport(bytes, name);
+      if (!mounted) return;
+      final box = context.findRenderObject() as RenderBox?;
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          fileNameOverrides: [TemporaryFiles.exportName(name)],
+          sharePositionOrigin: box == null
+              ? null
+              : box.localToGlobal(Offset.zero) & box.size,
+        ),
+      );
+    } else {
+      final saved = await FilePicker.saveFile(
+        fileName: TemporaryFiles.exportName(name),
+        bytes: bytes,
+      );
+      if (mounted && saved != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(savedMessage)));
+      }
+    }
+  }
+
+  /// Allegato della fattura: salva o condividi, con messaggio chiaro su errore.
+  Future<void> deliverAllegato(Allegato allegato, {required bool share}) async {
+    if (exporting) return;
+    setState(() => exporting = true);
+    try {
+      await deliver(
+        allegato.bytes,
+        allegato.nomeFile,
+        share: share,
+        savedMessage: 'Allegato salvato',
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Esportazione dell’allegato non riuscita')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => exporting = false);
+    }
+  }
+
+  void openAllegato(Allegato allegato) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AllegatoPage(
+          allegato: allegato,
+          onSave: () => deliverAllegato(allegato, share: false),
+          onShare: () => deliverAllegato(allegato, share: true),
+        ),
+      ),
+    );
+  }
+
+  void showXml(P7mDocument d) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => XmlSourcePage(name: d.name, text: decodeXmlText(d.bytes)),
+      ),
+    );
+  }
+
   Future<void> clearDocuments() async {
     if (busy || exporting || checkingRevocation) return;
     ++generation;
     setState(() {
       busy = true;
       doc = null;
+      xmlContent = null;
       assessments = [];
       timestampDetails = [];
       error = null;
@@ -583,7 +663,7 @@ class _HomeState extends State<Home> {
         actions: [
           IconButton(
             onPressed: busy || exporting ? null : open,
-            tooltip: 'Apri P7M o PDF',
+            tooltip: 'Apri P7M, PDF o fattura XML',
             icon: const Icon(Icons.folder_open),
           ),
           IconButton(
@@ -614,7 +694,7 @@ class _HomeState extends State<Home> {
                       ),
                       const SizedBox(height: 16),
                       const Text(
-                        'Leggi i PDF, apri e verifica i P7M. I tuoi documenti restano sul dispositivo, senza account.',
+                        'Leggi i PDF, apri e verifica i P7M e le fatture elettroniche XML. I tuoi documenti restano sul dispositivo, senza account.',
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 24),
@@ -642,6 +722,7 @@ class _HomeState extends State<Home> {
                     isPlainPdf: d.isPlainPdf,
                     signatureCount: d.signers.length,
                     signaturesUncertain: d.pdfSignaturesUncertain,
+                    kindLabel: kindLabel(d),
                     onSave: exporting ? null : () => export(false),
                     onShare: exporting ? null : () => export(true),
                   ),
@@ -736,9 +817,26 @@ class _HomeState extends State<Home> {
     );
   }
 
+  /// Etichetta per fatture e notifiche XML, null per gli altri documenti.
+  String? kindLabel(P7mDocument d) {
+    switch (detectXmlKind(d.bytes)) {
+      case XmlKind.fattura:
+      case XmlKind.fatturaSemplificata:
+        return d.isPlainFile
+            ? 'Fattura elettronica XML'
+            : 'Fattura elettronica firmata (P7M)';
+      case XmlKind.notifica:
+        return d.isPlainFile ? 'Notifica SdI' : 'Notifica SdI firmata (P7M)';
+      case XmlKind.altro:
+        return d.isPlainFile ? 'File XML' : null;
+    }
+  }
+
   bool showSignatures(P7mDocument d) {
     // P7M containers always keep the signatures tab. Plain PDFs only when
     // embedded PAdES signatures were found. Encrypted plain PDFs hide it.
+    // Plain XML files (FatturaPA, SdI receipts) have no CAdES signature.
+    if (d.isPlainFile) return false;
     if (!d.isPlainPdf) return true;
     return d.signers.isNotEmpty;
   }
@@ -753,6 +851,38 @@ class _HomeState extends State<Home> {
         name: d.name,
         onPassword: (password) {
           if (mounted) setState(() => unlockedPassword = password);
+        },
+      );
+    }
+    final content = xmlContent;
+    if (content != null) {
+      return FutureBuilder<XmlContent>(
+        key: ObjectKey(d),
+        future: content,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final value = snapshot.data;
+          if (value?.fattura != null) {
+            return FatturaView(
+              fattura: value!.fattura!,
+              signed: !d.isPlainFile,
+              onExportPdf: exporting
+                  ? null
+                  : (share) => export(share, forced: SaveChoice.readablePdf),
+              onOpenAllegato: openAllegato,
+              onSaveAllegato: (a) => deliverAllegato(a, share: false),
+              onShowXml: () => showXml(d),
+            );
+          }
+          if (value?.notifica != null) {
+            return NotificaView(
+              notifica: value!.notifica!,
+              onShowXml: () => showXml(d),
+            );
+          }
+          return xmlText(d, value?.error);
         },
       );
     }
@@ -801,7 +931,7 @@ class _HomeState extends State<Home> {
         },
       );
     }
-    if (['txt', 'xml', 'csv', 'json'].contains(ext)) {
+    if (['txt', 'csv', 'json'].contains(ext) || ext == 'xml') {
       return SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: SelectableText(
@@ -813,10 +943,107 @@ class _HomeState extends State<Home> {
       child: Text('Salva o condividi il documento per aprirlo.'),
     );
   }
+
+  /// XML non riconosciuto come fattura: testo leggibile e motivo.
+  Widget xmlText(P7mDocument d, String? problem) => ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      if (problem != null)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(problem),
+          ),
+        ),
+      SelectableText(
+        decodeXmlText(
+          d.bytes.length > 500000
+              ? Uint8List.sublistView(d.bytes, 0, 500000)
+              : d.bytes,
+        ),
+      ),
+    ],
+  );
+}
+
+/// Allegato della fattura: anteprima di PDF e immagini, salva e condividi.
+class AllegatoPage extends StatelessWidget {
+  const AllegatoPage({
+    super.key,
+    required this.allegato,
+    required this.onSave,
+    required this.onShare,
+  });
+  final Allegato allegato;
+  final VoidCallback onSave;
+  final VoidCallback onShare;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = allegato;
+    Widget body;
+    if (a.isPdf) {
+      body = PasswordPdfPreview(bytes: a.bytes, name: a.nomeFile);
+    } else if (a.isImage) {
+      body = InteractiveViewer(
+        minScale: 0.5,
+        maxScale: 8,
+        child: Center(
+          child: Image.memory(
+            a.bytes,
+            errorBuilder: (_, _, _) => const Text('Anteprima non disponibile'),
+          ),
+        ),
+      );
+    } else {
+      body = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.insert_drive_file_outlined, size: 64),
+              const SizedBox(height: 12),
+              Text(a.nomeFile, textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+              const Text(
+                'Anteprima non disponibile per questo tipo di file. Salvalo o condividilo per aprirlo con un’altra app.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: onSave,
+                icon: const Icon(Icons.save_alt),
+                label: const Text('Salva allegato'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(a.nomeFile, maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: [
+          IconButton(
+            onPressed: onSave,
+            tooltip: 'Salva allegato',
+            icon: const Icon(Icons.save_alt),
+          ),
+          IconButton(
+            onPressed: onShare,
+            tooltip: 'Condividi allegato',
+            icon: const Icon(Icons.share),
+          ),
+        ],
+      ),
+      body: body,
+    );
+  }
 }
 
 /// Choices offered by [SaveOptionsSheet].
-enum SaveChoice { document, original, removePassword }
+enum SaveChoice { document, original, removePassword, readablePdf }
 
 /// Extension of [name] without the dot, lower case, or null when missing.
 String? fileExtension(String name) {
@@ -852,6 +1079,7 @@ class SaveOptionsSheet extends StatelessWidget {
     super.key,
     this.offerOriginal = false,
     this.offerRemovePassword = false,
+    this.offerReadablePdf = false,
     this.share = false,
     this.originalExtension,
     this.documentExtension,
@@ -859,6 +1087,9 @@ class SaveOptionsSheet extends StatelessWidget {
 
   final bool offerOriginal;
   final bool offerRemovePassword;
+
+  /// Fattura elettronica: offre anche la copia leggibile in PDF.
+  final bool offerReadablePdf;
 
   /// True when the sheet was opened from "Condividi".
   final bool share;
@@ -877,6 +1108,8 @@ class SaveOptionsSheet extends StatelessWidget {
         ? '$verb solo $extracted'
         : offerRemovePassword
         ? '$verb PDF così com’è (con password)'
+        : offerReadablePdf
+        ? '$verb file XML originale'
         : '$verb documento';
     final buttons = <Widget>[
       if (offerOriginal)
@@ -901,6 +1134,12 @@ class SaveOptionsSheet extends StatelessWidget {
           onPressed: () => Navigator.pop(context, SaveChoice.removePassword),
           icon: const Icon(Icons.lock_open_outlined),
           label: Text('$verb PDF senza password'),
+        ),
+      if (offerReadablePdf)
+        OutlinedButton.icon(
+          onPressed: () => Navigator.pop(context, SaveChoice.readablePdf),
+          icon: const Icon(Icons.picture_as_pdf_outlined),
+          label: Text('$verb fattura leggibile (PDF)'),
         ),
     ];
     return SafeArea(
@@ -967,10 +1206,14 @@ class DocumentHeader extends StatelessWidget {
     required this.onSave,
     required this.onShare,
     this.signaturesUncertain = false,
+    this.kindLabel,
   });
 
   final String name;
   final bool isPlainPdf;
+
+  /// Tipo mostrato al posto di quello predefinito (fatture, notifiche SdI).
+  final String? kindLabel;
   final int signatureCount;
   final VoidCallback? onSave;
   final VoidCallback? onShare;
@@ -978,7 +1221,9 @@ class DocumentHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final type = !isPlainPdf
+    final type = kindLabel != null
+        ? kindLabel!
+        : !isPlainPdf
         ? 'P7M • documento estratto'
         : signatureCount > 0
         ? 'PDF firmato (PAdES)'

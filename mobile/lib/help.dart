@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-const appVersion = '1.3.7 (16)';
+const appVersion = '1.4.0 (17)';
 const privacyUrl = 'https://vincenzocuria.github.io/P7m_Gratis/privacy.html';
 const supportEmail = 'support@vcuria.app';
 
@@ -23,6 +23,11 @@ class HelpPage extends StatelessWidget {
           Icons.description_outlined,
           '2. Leggi ed esporta',
           'Il tipo è sempre indicato: PDF semplice, PDF firmato oppure documento estratto da P7M. Dei documenti Word viene mostrato il testo. Tocca il nome per leggerlo completo. Nei PDF usa due dita per ingrandire e scorri per cambiare pagina. Salva crea una copia; Condividi la invia all’app che scegli. Per i P7M puoi tenere il file firmato così com’è oppure solo il documento estratto. La password si toglie solo dai PDF che ne hanno davvero una.',
+        ),
+        _HelpCard(
+          Icons.receipt_long_outlined,
+          'Fatture elettroniche',
+          'Apri una fattura .xml o .xml.p7m: vedi cedente, cliente, righe, riepilogo IVA, totale, scadenze e IBAN, anche per i lotti con più fatture. Gli allegati (spesso PDF) si aprono e si salvano dalla sezione Allegati. Puoi salvare o condividere una copia leggibile in PDF: il documento fiscale resta il file XML. Le ricevute SdI (consegna, scarto, mancata consegna, esito, decorrenza termini) sono spiegate in parole semplici.',
         ),
         _HelpCard(
           Icons.verified_user_outlined,
