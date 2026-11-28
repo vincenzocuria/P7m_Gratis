@@ -1,3 +1,13 @@
+## P7M Viewer PA 2.4.2 - Salvataggio dell'originale e password
+
+- Salvataggio: la prima scelta è ora «Salva il file firmato originale (.p7m) così com'è», identico byte per byte al file ricevuto e con la firma valida. La seconda salva solo il documento estratto (.pdf, .xml, .jpg… secondo il contenuto).
+- «Salva una copia PDF senza password» compare solo se il PDF richiede davvero una password (verificato con il motore PDF) e dopo che l'hai inserita. Non compare più per PDF normali né per PDF con sole restrizioni di stampa, copia o modifica (AES-256, AES-128, RC4), che si aprono liberamente.
+- La parola «/Encrypt» scritta nel testo di un PDF non lo fa più considerare protetto; i PDF con sole restrizioni sono segnalati come tali.
+- I file aperti direttamente (PDF, XML…) mantengono il loro nome invece di diventare «estratto.pdf»; una busta firmata senza estensione viene salvata come .p7m.
+- I file .p7m in Base64 puro, senza intestazioni (come arrivano da PEC e posta), ora si aprono.
+- Messaggi d'errore chiari: file vuoto, file non firmato o danneggiato, cartella protetta, file aperto in un altro programma, disco pieno. Il salvataggio è atomico: un errore non lascia file a metà.
+- Nuove prove automatiche con file firmati con openssl: PDF, PDF con restrizioni (AES-256/128, RC4), PDF con password vera, Base64, doppia firma, fattura XML, JPG, DOCX, nomi particolari, file corrotti.
+
 ## P7M Viewer PA 2.4.1 - Nuova icona Windows
 
 - Nuova icona con colori chiari, sfondo trasparente e senza cornice esterna.

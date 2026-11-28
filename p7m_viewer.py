@@ -1,5 +1,6 @@
 import sys
 import os
+import errno
 import tempfile
 import winreg
 import xml.etree.ElementTree as ET
@@ -31,8 +32,9 @@ except ImportError:
 
 from p7m_decoder import P7MDecoder
 from services.office_text import extract_text
+from services.pdf_security import pdf_requires_password, unlocked_copy
 
-APP_VERSION = "2.4.1"
+APP_VERSION = "2.4.2"
 GITHUB_REPO = "vincenzocuria/P7m_Gratis"
 
 
@@ -353,6 +355,8 @@ class P7MViewerWindow(QMainWindow):
         self.update_checker: Optional[UpdateCheckerThread] = None
         self._load_threads = []
         self._latest_load = None
+        self.current_source_path = ""
+        self.pdf_password = ""
 
         self._create_menu_bar()
         self._init_ui()
@@ -1164,7 +1168,7 @@ class P7MViewerWindow(QMainWindow):
             return
 
         if not res["success"]:
-            QMessageBox.critical(self, "Errore Decodifica P7M", f"Impossibile aprire il file:\n{res.get('error')}")
+            QMessageBox.critical(self, "Impossibile aprire il file", self._friendly_open_error(filepath, res.get("error")))
             self.lbl_status_msg.setText("Errore nell'apertura del file.")
             return
 
@@ -1458,26 +1462,108 @@ class P7MViewerWindow(QMainWindow):
         self.view_stack.setCurrentWidget(self.binary_page)
 
     # --- ACTIONS & DIALOGS ---
+    # Estensioni dei file firmati che non vanno rinominate in .p7m
+    _SIGNED_EXTENSIONS = {".p7m", ".p7s", ".p7c", ".p7b", ".tsd", ".m7m", ".asice", ".asics",
+                          ".sce", ".scs", ".zip", ".xml", ".pdf"}
+
+    def _friendly_open_error(self, filepath: str, error) -> str:
+        name = os.path.basename(filepath or "") or "il file"
+        detail = str(error or "").strip()
+        try:
+            empty = bool(filepath) and os.path.getsize(filepath) == 0
+        except OSError:
+            empty = False
+        if empty:
+            return (f"«{name}» è vuoto (0 byte): probabilmente il download o l'allegato non è stato completato.\n"
+                    "Scarica di nuovo il file o chiedi di rinviarlo.")
+        technical = ("ASN.1", "PKCS#7", "busta", "decodificare", "Impossibile verificare")
+        if not detail or any(t in detail for t in technical):
+            return (f"«{name}» non è un file firmato (.p7m) leggibile: il contenuto è incompleto, danneggiato "
+                    "oppure non è una firma digitale.\n"
+                    "Scarica di nuovo il file o chiedi di rinviarlo. Se è arrivato per email, salva l'allegato "
+                    "sul computer prima di aprirlo.\n\n"
+                    f"Dettaglio tecnico: {detail or 'nessuno'}")
+        return f"Impossibile aprire «{name}»:\n{detail}"
+
+    def _friendly_save_error(self, exc: Exception) -> str:
+        if isinstance(exc, PermissionError):
+            return ("Windows non permette di scrivere qui: la cartella è protetta oppure il file è aperto in un "
+                    "altro programma. Chiudi il file o scegli un'altra cartella (ad esempio Documenti).")
+        if getattr(exc, "errno", None) == errno.ENOSPC:
+            return "Spazio su disco esaurito: libera spazio o scegli un'altra unità."
+        if isinstance(exc, FileNotFoundError):
+            return "La cartella scelta non esiste più. Scegli un'altra cartella."
+        if isinstance(exc, OSError) and getattr(exc, "errno", None) == errno.EINVAL:
+            return "Il nome scelto non è valido per Windows (caratteri come \\ / : * ? \" < > | non sono ammessi)."
+        return f"Impossibile salvare il file: {exc}"
+
+    def _original_save_name(self, source_name: str) -> str:
+        """Nome con cui salvare il file ricevuto: se è una busta senza estensione firmata, torna .p7m."""
+        ext = os.path.splitext(source_name)[1].lower()
+        data = self.current_data or {}
+        is_envelope = data.get("original_bytes") is not None and data.get("original_bytes") != data.get("payload")
+        if is_envelope and ext not in self._SIGNED_EXTENSIONS:
+            return source_name + ".p7m"
+        return source_name
+
+    def _export_options(self):
+        """Scelte di salvataggio come (chiave, etichetta). La prima è sempre il file identico a quello ricevuto."""
+        data = self.current_data
+        payload = data["payload"]
+        original = data.get("original_bytes")
+        source_name = os.path.basename(self.current_source_path or "") or data.get("original_filename") or "documento"
+        options = []
+        if original is not None and original != payload:
+            options.append(("original", f"Salva il file firmato originale ({self._original_save_name(source_name)}) "
+                                        "così com'è, con la firma valida"))
+            options.append(("extracted", f"Salva solo il documento estratto ({data['suggested_filename']})"))
+        else:
+            options.append(("original", f"Salva una copia del file ({source_name}) così com'è"))
+        # La copia senza password ha senso solo se il PDF NON si apre senza password
+        # (verificato con il motore PDF, non cercando la parola /Encrypt).
+        if (data.get("mime_type") == "application/pdf" and self.pdf_document.pageCount() > 0
+                and self.pdf_password and pdf_requires_password(payload)):
+            options.append(("unlocked", "Salva una copia PDF senza password (può invalidare le firme digitali)"))
+        return options
+
+    def _write_file_safely(self, filepath: str, content: bytes):
+        temp_path = filepath + ".p7mtmp"
+        try:
+            with open(temp_path, "wb") as handle:
+                handle.write(content)
+            os.replace(temp_path, filepath)
+        except Exception:
+            try:
+                os.remove(temp_path)
+            except OSError:
+                pass
+            raise
+
+    # --- ACTIONS & DIALOGS ---
     def export_payload(self):
         if not self.current_data:
             return
-        
-        choices = ["Documento estratto", "Originale ricevuto"]
-        if self.current_data["mime_type"] == "application/pdf" and self.pdf_document.pageCount() > 0:
-            choices.append("Copia PDF senza password")
-        choice, accepted = QInputDialog.getItem(self, "Salva", "Cosa vuoi salvare?", choices, 0, False)
-        if not accepted:
-            return
-        default_name = self.current_data["suggested_filename"]
-        content = self.current_data["payload"]
-        if choice == "Originale ricevuto":
-            try:
-                content = self.current_data["original_bytes"]
-                default_name = os.path.basename(self.current_source_path)
-            except (OSError, KeyError) as exc:
-                QMessageBox.critical(self, "Originale non disponibile", str(exc))
+        options = self._export_options()
+        if len(options) == 1:
+            key = options[0][0]
+        else:
+            labels = [label for _, label in options]
+            choice, accepted = QInputDialog.getItem(
+                self, "Salva", "Cosa vuoi salvare?\n(La prima scelta salva il file identico a quello ricevuto.)",
+                labels, 0, False)
+            if not accepted:
                 return
-        elif choice == "Copia PDF senza password":
+            key = dict((label, k) for k, label in options)[choice]
+
+        source_path = self.current_source_path or ""
+        source_name = os.path.basename(source_path) or self.current_data.get("original_filename") or "documento"
+        if key == "original":
+            content = self.current_data.get("original_bytes")
+            if content is None:
+                QMessageBox.critical(self, "Originale non disponibile", "Il file originale non è più disponibile: riaprilo e riprova.")
+                return
+            default_name = self._original_save_name(source_name)
+        elif key == "unlocked":
             box = QMessageBox(self)
             box.setWindowTitle("Esporta copia senza password")
             box.setText("La copia sarà leggibile senza password. Conservala e condividila con attenzione. "
@@ -1491,29 +1577,35 @@ class P7MViewerWindow(QMainWindow):
             if box.exec() != QMessageBox.Ok or not consent.isChecked():
                 return
             try:
-                from services.pdf_security import unlocked_copy
-                content = unlocked_copy(content, self.pdf_password)
-                default_name = os.path.splitext(default_name)[0] + "_senza_password.pdf"
+                content = unlocked_copy(self.current_data["payload"], self.pdf_password)
             except Exception as exc:
                 QMessageBox.critical(self, "Esportazione non riuscita", str(exc))
                 return
-        filepath, _ = QFileDialog.getSaveFileName(
-            self,
-            "Esporta Contenuto Estratto",
-            default_name,
-            "Tutti i file (*.*)"
-        )
-        if filepath:
-            if choice != "Originale ricevuto" and os.path.normcase(os.path.realpath(filepath)) == os.path.normcase(os.path.realpath(self.current_source_path)):
+            default_name = os.path.splitext(self.current_data["suggested_filename"])[0] + "_senza_password.pdf"
+        else:
+            content = self.current_data["payload"]
+            default_name = self.current_data["suggested_filename"]
+
+        filepath, _ = QFileDialog.getSaveFileName(self, "Salva con nome", default_name, "Tutti i file (*.*)")
+        if not filepath:
+            return
+        wanted_ext = os.path.splitext(default_name)[1]
+        if wanted_ext and not os.path.splitext(filepath)[1]:
+            filepath += wanted_ext
+        same_as_source = bool(source_path) and os.path.normcase(os.path.realpath(filepath)) == os.path.normcase(os.path.realpath(source_path))
+        if same_as_source:
+            if key == "original":
+                QMessageBox.information(self, "Già salvato", "Il file originale si trova già in questa posizione: non serve salvarlo di nuovo.")
+            else:
                 QMessageBox.warning(self, "Conserva l'originale", "Scegli un altro nome: il documento originale deve essere conservato.")
-                return
-            try:
-                with open(filepath, "wb") as f:
-                    f.write(content)
-                QMessageBox.information(self, "Esportazione Completata", f"File salvato con successo in:\n{filepath}")
-                self.lbl_status_msg.setText(f"File salvato: {filepath}")
-            except Exception as e:
-                QMessageBox.critical(self, "Errore di Salvataggio", f"Impossibile salvare il file:\n{e}")
+            return
+        try:
+            self._write_file_safely(filepath, content)
+        except Exception as exc:
+            QMessageBox.critical(self, "Errore di Salvataggio", self._friendly_save_error(exc))
+            return
+        QMessageBox.information(self, "Salvataggio completato", f"File salvato con successo in:\n{filepath}")
+        self.lbl_status_msg.setText(f"File salvato: {filepath}")
 
     def open_payload_externally(self):
         if not self.current_data:

@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Dict, Any, Tuple, Optional
 
 from services.office_text import detect_office_type
+from services.pdf_security import pdf_encryption_state
 
 try:
     from asn1crypto import cms, x509, core
@@ -246,6 +247,9 @@ class P7MDecoder:
         stripped = re.sub(r'(?i)(?:\.p7s)+$', '', stripped)
         if stripped and stripped != original_filename:
             inner_name = stripped
+        elif original_filename:
+            # File aperto direttamente o busta senza estensione .p7m: il nome resta quello ricevuto.
+            inner_name = original_filename
         else:
             inner_name = f"estratto{ext}"
         
@@ -263,6 +267,17 @@ class P7MDecoder:
 
     @classmethod
     def _strip_pem_if_needed(cls, data: bytes) -> bytes:
+        stripped = b"".join(data.split())
+        if (len(stripped) >= 16 and not stripped.startswith(b"-----")
+                and re.fullmatch(rb"[A-Za-z0-9+/]+={0,2}", stripped)):
+            # Base64 senza intestazioni (tipico degli allegati PEC / posta).
+            import base64
+            try:
+                decoded = base64.b64decode(stripped, validate=True)
+                if decoded[:1] == b"\x30":
+                    return decoded
+            except Exception:
+                pass
         if b"-----BEGIN PKCS7-----" in data or b"-----BEGIN CMS-----" in data:
             import base64
             lines = data.decode('ascii', errors='ignore').splitlines()
@@ -349,7 +364,13 @@ class P7MDecoder:
     @classmethod
     def _read_pades(cls, pdf: bytes):
         # Encryption may hide signature dictionaries: absence cannot be asserted.
-        if re.search(rb'/Encrypt\b', pdf):
+        # La parola /Encrypt può comparire anche nel testo di un PDF normale:
+        # lo stato vero lo dice il motore PDF.
+        encryption = pdf_encryption_state(pdf) if re.search(rb'/Encrypt\b', pdf) else "none"
+        if encryption == "restrictions":
+            message = "PDF con restrizioni (stampa, copia o modifica) ma apribile senza password: le firme interne non sono verificate. Conserva l'originale."
+            return [cls._unverified_signer("PDF con restrizioni (firme non verificate)", message)], message, False
+        if encryption in ("password", "unknown"):
             message = "PDF protetto: le firme interne non sono verificate. Conserva l'originale; lo sblocco dell'anteprima non verifica le firme."
             return [cls._unverified_signer("PDF protetto (firme non verificate)", message)], message, False
         signatures = extract_pades_signatures(pdf) if HAS_CONTAINER_SIGNATURES else []
