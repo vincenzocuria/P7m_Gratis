@@ -23,6 +23,7 @@ import 'fattura_pdf.dart';
 import 'fattura_view.dart';
 import 'app_theme.dart';
 import 'settings.dart';
+import 'supported_formats.dart';
 import 'pdf_preview.dart';
 import 'pdf_export.dart';
 
@@ -51,6 +52,7 @@ class P7mApp extends StatelessWidget {
     ),
   );
 }
+
 class Home extends StatefulWidget {
   const Home({super.key});
   @override
@@ -281,9 +283,11 @@ class _HomeState extends State<Home> {
       if (call.method == 'openFile') {
         await receive(call.arguments);
       } else if (call.method == 'fileError' && mounted) {
-        setState(() => error = call.arguments.toString());
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error!)));
+        final message = openErrorMessage(
+          FormatException(call.arguments.toString()),
+        );
+        setState(() => error = message);
+        unawaited(showOpenErrorDialog(context, message));
       }
     });
     channel
@@ -337,11 +341,9 @@ class _HomeState extends State<Home> {
       if (mounted) showDocument(result);
     } catch (e) {
       if (mounted) {
-        setState(
-          () => error = e is FormatException
-              ? e.message.toString()
-              : 'Allegato non supportato o danneggiato',
-        );
+        final message = openErrorMessage(e);
+        setState(() => error = message);
+        unawaited(showOpenErrorDialog(context, message));
       }
     } finally {
       if (mounted) {
@@ -357,40 +359,59 @@ class _HomeState extends State<Home> {
     super.dispose();
   }
 
+  Future<(Uint8List, String)?> pickDocument() async {
+    if (Platform.isAndroid) {
+      try {
+        final data = await channel.invokeMethod<dynamic>('pickFile');
+        if (data == null) return null;
+        final map = Map<Object?, Object?>.from(data as Map);
+        return (map['bytes'] as Uint8List, map['name'] as String);
+      } on MissingPluginException {
+        // Test o ambiente senza il selettore nativo: si usa FilePicker.
+      }
+    }
+    final selection = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: pickerExtensions,
+    );
+    if (selection == null) return null;
+    if ((selection.lengthSync() ?? 0) > 50 * 1024 * 1024) {
+      throw const FormatException('Limite di 50 MB superato');
+    }
+    final builder = BytesBuilder();
+    await for (final chunk in selection.readAsByteStream().timeout(
+      const Duration(seconds: 30),
+    )) {
+      if (builder.length + chunk.length > 50 * 1024 * 1024) {
+        throw const FormatException('Limite di 50 MB superato');
+      }
+      builder.add(chunk);
+    }
+    return (builder.takeBytes(), selection.name);
+  }
+
   Future<void> open() async {
     if (busy || exporting) return;
     setState(() => busy = true);
     try {
-      final selection = await FilePicker.pickFile();
-      if (selection == null || !mounted) return;
+      final picked = await pickDocument();
+      if (picked == null || !mounted) return;
       setState(() {
         busy = true;
         error = null;
         doc = null;
       });
-      final f = selection;
-      if ((f.lengthSync() ?? 0) > 50 * 1024 * 1024) {
+      final (bytes, name) = picked;
+      if (bytes.length > 50 * 1024 * 1024) {
         throw const FormatException('Limite di 50 MB superato');
       }
-      final builder = BytesBuilder();
-      await for (final chunk in f.readAsByteStream().timeout(
-        const Duration(seconds: 30),
-      )) {
-        if (builder.length + chunk.length > 50 * 1024 * 1024) {
-          throw const FormatException('Limite di 50 MB superato');
-        }
-        builder.add(chunk);
-      }
-      final bytes = builder.takeBytes();
-      final result = await compute(decodeDocument, (bytes, f.name));
+      final result = await compute(decodeDocument, (bytes, name));
       if (mounted) showDocument(result);
     } catch (e) {
       if (mounted) {
-        setState(
-          () => error = e is FormatException
-              ? e.message.toString()
-              : 'File non supportato o danneggiato',
-        );
+        final message = openErrorMessage(e);
+        setState(() => error = message);
+        unawaited(showOpenErrorDialog(context, message));
       }
     } finally {
       // Android clears only file_picker/. The iOS plugin clears its whole tmp
@@ -566,7 +587,9 @@ class _HomeState extends State<Home> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Esportazione dell’allegato non riuscita')),
+          const SnackBar(
+            content: Text('Esportazione dell’allegato non riuscita'),
+          ),
         );
       }
     } finally {
@@ -589,7 +612,8 @@ class _HomeState extends State<Home> {
   void showXml(P7mDocument d) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => XmlSourcePage(name: d.name, text: decodeXmlText(d.bytes)),
+        builder: (_) =>
+            XmlSourcePage(name: d.name, text: decodeXmlText(d.bytes)),
       ),
     );
   }
@@ -634,9 +658,8 @@ class _HomeState extends State<Home> {
 
   void openSettings() => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => SettingsPage(
-        onClearDocuments: () => unawaited(clearDocuments()),
-      ),
+      builder: (_) =>
+          SettingsPage(onClearDocuments: () => unawaited(clearDocuments())),
     ),
   );
 
@@ -691,12 +714,26 @@ class _HomeState extends State<Home> {
                       FilledButton.icon(
                         onPressed: open,
                         icon: const Icon(Icons.folder_open),
-                        label: const Text('Apri un P7M o PDF'),
+                        label: const Text('Apri un documento'),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        supportedFormatsHint,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                       if (error != null)
                         Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Text(error!),
+                          padding: const EdgeInsets.only(top: 16),
+                          child: Text(
+                            error!,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
                         ),
                     ],
                   ),
@@ -780,14 +817,16 @@ class _HomeState extends State<Home> {
                                 ),
                               ],
                               Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
                                 child: Text(
                                   'Controllo facoltativo: invia IP e identificativo del certificato agli emittenti, senza il documento. Alcuni servizi usano HTTP.',
                                   style: Theme.of(context).textTheme.bodySmall
                                       ?.copyWith(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.onSurfaceVariant,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
                                       ),
                                 ),
                               ),

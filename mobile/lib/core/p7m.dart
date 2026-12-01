@@ -8,6 +8,7 @@ import 'package:pointycastle/asn1.dart';
 import 'fatturapa.dart' show looksLikeXml;
 import 'office_preview.dart' show isOle2, oleExtension;
 import 'pades.dart';
+import 'formats.dart';
 
 class SignerResult {
   final String name, detail;
@@ -118,6 +119,9 @@ P7mDocument _decodeDocument((Uint8List, String) input) {
       'Usa il programma del fornitore per estrarre il documento e la marca temporale; '
       'questo messaggio non indica che il file sia danneggiato.',
     );
+  }
+  if (!isSignedData(unwrapBase64(bytes))) {
+    throw const FormatException(unsupportedFileMessage);
   }
   final document = decodeP7m(input);
   if (!isPdf(document.bytes)) return document;

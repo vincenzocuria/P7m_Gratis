@@ -11,7 +11,10 @@ const developer = 'Vincenzo Curia';
 Future<void> openExternal(BuildContext context, String address) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   try {
-    if (await launchUrl(Uri.parse(address), mode: LaunchMode.externalApplication)) {
+    if (await launchUrl(
+      Uri.parse(address),
+      mode: LaunchMode.externalApplication,
+    )) {
       return;
     }
   } catch (_) {
@@ -55,7 +58,9 @@ class SettingsPage extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                 child: Text(
                   'Vale per tutta l’app: documenti, fatture, firme e finestre.',
-                  style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
               const Padding(
@@ -110,7 +115,9 @@ class SettingsPage extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.cleaning_services_outlined),
                 title: const Text('Chiudi documento e pulisci temporanei'),
-                subtitle: const Text('Gli originali e i file salvati non vengono toccati.'),
+                subtitle: const Text(
+                  'Gli originali e i file salvati non vengono toccati.',
+                ),
                 enabled: onClearDocuments != null,
                 onTap: onClearDocuments == null
                     ? null
@@ -127,7 +134,9 @@ class SettingsPage extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.school_outlined),
                 title: const Text('Come funziona'),
-                subtitle: const Text('P7M, PDF firmati, fatture elettroniche e ricevute SdI'),
+                subtitle: const Text(
+                  'P7M, PDF firmati, fatture elettroniche e ricevute SdI',
+                ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(builder: (_) => const HelpPage()),
@@ -193,7 +202,7 @@ class SettingsPage extends StatelessWidget {
                   context: context,
                   applicationName: 'P7M Viewer',
                   applicationVersion: appVersion,
-                  applicationLegalese: '© $publisher\nSviluppata da $developer',
+                  applicationLegalese: '© $publisher',
                 ),
               ),
             ],
@@ -203,7 +212,9 @@ class SettingsPage extends StatelessWidget {
             child: Text(
               'I documenti vengono elaborati sul dispositivo. Nessun account, nessuna pubblicità, nessun tracciamento.',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ),
         ],
@@ -249,12 +260,9 @@ class _AboutHeader extends StatelessWidget {
                   ),
                   Text(
                     'Versione $appVersion',
-                    style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onPrimaryContainer),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Pubblicata da $publisher\nSviluppata da $developer',
-                    style: theme.textTheme.bodySmall?.copyWith(color: scheme.onPrimaryContainer),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onPrimaryContainer,
+                    ),
                   ),
                 ],
               ),
@@ -276,18 +284,32 @@ class ThemePicker extends StatelessWidget {
     builder: (context, current, _) => LayoutBuilder(
       builder: (context, constraints) {
         final columns = constraints.maxWidth >= 520 ? 4 : 2;
-        final width = (constraints.maxWidth - 8 * (columns - 1)) / columns;
-        return Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        final choices = AppThemeChoice.values;
+        return Column(
           children: [
-            for (final choice in AppThemeChoice.values)
-              SizedBox(
-                width: width,
-                child: _ThemeOption(
-                  choice: choice,
-                  selected: choice == current,
-                  onTap: () => AppSettings.instance.setTheme(choice),
+            for (var i = 0; i < choices.length; i += columns)
+              Padding(
+                padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var j = 0; j < columns; j++) ...[
+                        if (j > 0) const SizedBox(width: 8),
+                        Expanded(
+                          child: i + j < choices.length
+                              ? _ThemeOption(
+                                  choice: choices[i + j],
+                                  selected: choices[i + j] == current,
+                                  onTap: () => AppSettings.instance.setTheme(
+                                    choices[i + j],
+                                  ),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
           ],
@@ -298,7 +320,11 @@ class ThemePicker extends StatelessWidget {
 }
 
 class _ThemeOption extends StatelessWidget {
-  const _ThemeOption({required this.choice, required this.selected, required this.onTap});
+  const _ThemeOption({
+    required this.choice,
+    required this.selected,
+    required this.onTap,
+  });
   final AppThemeChoice choice;
   final bool selected;
   final VoidCallback onTap;
@@ -307,13 +333,24 @@ class _ThemeOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final descriptionStyle = theme.textTheme.bodySmall?.copyWith(
+      color: selected ? scheme.onSecondaryContainer : scheme.onSurfaceVariant,
+      height: 1.25,
+    );
+    final font = descriptionStyle?.fontSize ?? 12;
+    final descriptionHeight =
+        MediaQuery.textScalerOf(context).scale(font) *
+        (descriptionStyle?.height ?? 1.25) *
+        2;
     return Semantics(
       selected: selected,
       button: true,
       label: 'Tema ${choice.label}',
       excludeSemantics: true,
       child: Material(
-        color: selected ? scheme.secondaryContainer : scheme.surfaceContainerHighest,
+        color: selected
+            ? scheme.secondaryContainer
+            : scheme.surfaceContainerHighest,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(
@@ -336,24 +373,34 @@ class _ThemeOption extends StatelessWidget {
                     Icon(
                       selected ? Icons.check_circle : choice.icon,
                       size: 20,
-                      color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                      color: selected
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant,
                     ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         choice.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(
-                          color: selected ? scheme.onSecondaryContainer : scheme.onSurface,
+                          color: selected
+                              ? scheme.onSecondaryContainer
+                              : scheme.onSurface,
                         ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  choice.description,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: selected ? scheme.onSecondaryContainer : scheme.onSurfaceVariant,
+                SizedBox(
+                  height: descriptionHeight,
+                  width: double.infinity,
+                  child: Text(
+                    choice.description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: descriptionStyle,
                   ),
                 ),
               ],
@@ -365,7 +412,6 @@ class _ThemeOption extends StatelessWidget {
   }
 }
 
-/// Mini schermata disegnata con i colori veri del tema.
 class _Preview extends StatelessWidget {
   const _Preview({required this.choice});
   final AppThemeChoice choice;
@@ -404,17 +450,26 @@ class _Preview extends StatelessWidget {
         Container(
           height: 6,
           width: 34,
-          decoration: BoxDecoration(color: s.onSurface, borderRadius: BorderRadius.circular(3)),
+          decoration: BoxDecoration(
+            color: s.onSurface,
+            borderRadius: BorderRadius.circular(3),
+          ),
         ),
         Container(
           height: 6,
           width: 22,
-          decoration: BoxDecoration(color: s.onSurfaceVariant, borderRadius: BorderRadius.circular(3)),
+          decoration: BoxDecoration(
+            color: s.onSurfaceVariant,
+            borderRadius: BorderRadius.circular(3),
+          ),
         ),
         Container(
           height: 12,
           width: 30,
-          decoration: BoxDecoration(color: s.primary, borderRadius: BorderRadius.circular(6)),
+          decoration: BoxDecoration(
+            color: s.primary,
+            borderRadius: BorderRadius.circular(6),
+          ),
         ),
       ],
     ),
@@ -449,7 +504,10 @@ class _Group extends StatelessWidget {
   Widget build(BuildContext context) => Card(
     margin: EdgeInsets.zero,
     clipBehavior: Clip.antiAlias,
-    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    ),
   );
 }
 

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-const appVersion = '1.4.2 (19)';
+const appVersion = '1.4.3 (20)';
 const privacyUrl = 'https://vincenzocuria.github.io/P7m_Gratis/privacy.html';
 const supportEmail = 'support@vcuria.app';
 
@@ -17,7 +17,7 @@ class HelpPage extends StatelessWidget {
         _HelpCard(
           Icons.folder_open,
           '1. Apri un documento',
-          'Scegli Apri un P7M o PDF. Puoi anche usare Apri con o Condividi da email, chat e gestore file. Limite: 50 MB.',
+          'Scegli Apri un documento. Puoi anche usare Apri con o Condividi da email, chat e gestore file. Formati: file firmati .p7m, PDF (anche firmati), fatture elettroniche .xml e .xml.p7m, ricevute SdI. Limite: 50 MB.',
         ),
         _HelpCard(
           Icons.description_outlined,
