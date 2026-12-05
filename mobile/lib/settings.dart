@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'app_theme.dart';
 import 'help.dart';
+import 'vcuria_apps/vcuria_apps.dart';
 
 const publisher = 'Multimedia Services di Amato Helena';
 const developer = 'Vincenzo Curia';
@@ -125,6 +126,51 @@ class SettingsPage extends StatelessWidget {
                         Navigator.pop(context);
                         onClearDocuments!();
                       },
+              ),
+            ],
+          ),
+          const _SectionTitle('Strumenti PDF'),
+          _Group(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.picture_as_pdf_outlined),
+                title: const Text('Unisci, dividi, comprimi e firma PDF'),
+                subtitle: const Text(
+                  'Con PDF Facile, app gratuita e offline dello stesso editore. Si apre su Google Play.',
+                ),
+                trailing: const Icon(Icons.open_in_new),
+                onTap: () async {
+                  final messenger = ScaffoldMessenger.maybeOf(context);
+                  final app = vcuriaAppById('pdffacile')!;
+                  if (!await openVcuriaApp(app)) {
+                    messenger?.showSnackBar(
+                      const SnackBar(
+                        content: Text('Impossibile aprire Google Play'),
+                      ),
+                    );
+                  }
+                },
+              ),
+            ],
+          ),
+          const _SectionTitle('Altre app'),
+          _Group(
+            children: [
+              ListenableBuilder(
+                listenable: VcuriaPromo.instance,
+                builder: (context, _) => SwitchListTile(
+                  secondary: const Icon(Icons.tips_and_updates_outlined),
+                  title: const Text('Suggerimenti delle altre app'),
+                  subtitle: const Text(
+                    'Brevi consigli chiudibili mentre usi l’app. Mai notifiche.',
+                  ),
+                  value: VcuriaPromo.instance.enabled,
+                  onChanged: VcuriaPromo.instance.setEnabled,
+                ),
+              ),
+              const _Divider(),
+              const VcuriaOtherAppsSection(
+                ids: ['pdffacile', 'apripec', 'textia', 'codicefacile'],
               ),
             ],
           ),

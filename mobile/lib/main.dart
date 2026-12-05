@@ -26,10 +26,12 @@ import 'settings.dart';
 import 'supported_formats.dart';
 import 'pdf_preview.dart';
 import 'pdf_export.dart';
+import 'vcuria_apps/vcuria_apps.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppSettings.instance.load();
+  await VcuriaPromo.instance.load();
   runApp(const P7mApp());
 }
 
@@ -875,13 +877,21 @@ class _HomeState extends State<Home> {
     if (d.bytes.length >= 5 &&
         ascii.decode(d.bytes.sublist(0, 5), allowInvalid: true) == '%PDF-') {
       // Keep each document's asynchronous layout separate while switching files.
-      return PasswordPdfPreview(
-        bytes: d.bytes,
-        key: ObjectKey(d),
-        name: d.name,
-        onPassword: (password) {
-          if (mounted) setState(() => unlockedPassword = password);
-        },
+      return Column(
+        children: [
+          // Suggerimento chiudibile verso PDF Facile (statico, nessuna rete).
+          PdfToolsHint(key: ObjectKey(('hint', d))),
+          Expanded(
+            child: PasswordPdfPreview(
+              bytes: d.bytes,
+              key: ObjectKey(d),
+              name: d.name,
+              onPassword: (password) {
+                if (mounted) setState(() => unlockedPassword = password);
+              },
+            ),
+          ),
+        ],
       );
     }
     final content = xmlContent;
@@ -1448,6 +1458,43 @@ class SignerCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+/// Suggerimento contestuale quando si apre un PDF: per unire, dividere,
+/// comprimere o firmare il PDF propone PDF Facile. Compare la prima volta e
+/// poi una volta ogni 5 PDF aperti, si chiude e ha "Non mostrare più".
+class PdfToolsHint extends StatefulWidget {
+  const PdfToolsHint({super.key});
+
+  static const promoId = 'p7m_pdf_strumenti';
+  static const everyN = 5;
+
+  @override
+  State<PdfToolsHint> createState() => _PdfToolsHintState();
+}
+
+class _PdfToolsHintState extends State<PdfToolsHint> {
+  late final bool _show = VcuriaPromo.instance.registerOpportunity(
+    PdfToolsHint.promoId,
+    everyN: PdfToolsHint.everyN,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_show) return const SizedBox.shrink();
+    return const Padding(
+      padding: EdgeInsets.fromLTRB(12, 8, 12, 4),
+      child: VcuriaPromoCard(
+        promoId: PdfToolsHint.promoId,
+        appId: 'pdffacile',
+        messageIt:
+            'Devi unire, dividere, comprimere o firmare questo PDF? Prova PDF Facile, gratuita e offline.',
+        messageEn:
+            'Need to merge, split, compress or sign this PDF? Try PDF Facile, free and offline.',
       ),
     );
   }
