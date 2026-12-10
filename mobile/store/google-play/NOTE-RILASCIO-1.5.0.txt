@@ -1,0 +1,6 @@
+<it-IT>
+Novità: «Altre app» nelle Impostazioni, avviso che l'app non rappresenta enti pubblici con link alle fonti ufficiali (AgID, fatturapa.gov.it, Agenzia delle Entrate) e P7M Viewer Pro facoltativo con colori d'accento extra. Tutto il resto resta gratuito.
+</it-IT>
+<en-US>
+New: "More apps" in Settings, a notice that the app does not represent public bodies with links to official sources (AgID, fatturapa.gov.it, Italian Revenue Agency), and an optional P7M Viewer Pro with extra accent colors. Everything else stays free.
+</en-US>

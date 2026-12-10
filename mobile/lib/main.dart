@@ -22,6 +22,7 @@ import 'core/temporary_files.dart';
 import 'fattura_pdf.dart';
 import 'fattura_view.dart';
 import 'app_theme.dart';
+import 'pro.dart';
 import 'settings.dart';
 import 'supported_formats.dart';
 import 'pdf_preview.dart';
@@ -30,27 +31,30 @@ import 'pdf_export.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppSettings.instance.load();
+  unawaited(ProService.instance.init());
   runApp(const P7mApp());
 }
 
 class P7mApp extends StatelessWidget {
   const P7mApp({super.key});
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<AppThemeChoice>(
-    valueListenable: AppSettings.instance,
-    builder: (context, choice, _) => MaterialApp(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([AppSettings.instance, AppSettings.instance.accentIndex]),
+    builder: (context, _) => _app(AppSettings.instance.value, AppSettings.instance.accentIndex.value),
+  );
+
+  Widget _app(AppThemeChoice choice, int accent) => MaterialApp(
       title: 'P7M Viewer',
       debugShowCheckedModeBanner: false,
       // L'interfaccia è in italiano: anche i testi del sistema (annulla, copia, indietro) restano in italiano.
       locale: const Locale('it', 'IT'),
       supportedLocales: const [Locale('it', 'IT')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: AppThemes.themeFor(choice),
-      darkTheme: AppThemes.dark,
+      theme: AppThemes.themeFor(choice, accent: accent),
+      darkTheme: AppThemes.darkFor(accent),
       themeMode: AppThemes.modeFor(choice),
       home: const Home(),
-    ),
-  );
+    );
 }
 
 class Home extends StatefulWidget {
@@ -721,6 +725,15 @@ class _HomeState extends State<Home> {
                         supportedFormatsHint,
                         textAlign: TextAlign.center,
                         style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'App indipendente: non rappresenta enti pubblici.',
+                        key: const Key('avviso_home'),
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),

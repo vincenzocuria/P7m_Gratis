@@ -110,10 +110,30 @@ class AppThemes {
   static final ThemeData dark = build(darkScheme, darkStatus);
   static final ThemeData tenue = build(tenueScheme, tenueStatus);
 
-  static ThemeData themeFor(AppThemeChoice c) => switch (c) {
+  /// Colori d'accento: il primo è quello di sempre, gli altri si aprono con Pro.
+  static const accents = <({String name, Color seed})>[
+    (name: 'Verde', seed: seed),
+    (name: 'Blu', seed: Color(0xff1f5fbf)),
+    (name: 'Viola', seed: Color(0xff6b4bb8)),
+    (name: 'Mattone', seed: Color(0xffb0412f)),
+    (name: 'Ambra', seed: Color(0xff9a6200)),
+    (name: 'Grafite', seed: Color(0xff4a5a68)),
+  ];
+
+  static ThemeData lightFor(int accent) => accent <= 0 || accent >= accents.length
+      ? light
+      : build(ColorScheme.fromSeed(seedColor: accents[accent].seed), lightStatus);
+
+  static ThemeData darkFor(int accent) => accent <= 0 || accent >= accents.length
+      ? dark
+      : build(
+          ColorScheme.fromSeed(seedColor: accents[accent].seed, brightness: Brightness.dark),
+          darkStatus,
+        );
+  static ThemeData themeFor(AppThemeChoice c, {int accent = 0}) => switch (c) {
     AppThemeChoice.tenue => tenue,
-    AppThemeChoice.scuro => dark,
-    _ => light,
+    AppThemeChoice.scuro => darkFor(accent),
+    _ => lightFor(accent),
   };
 
   static ThemeMode modeFor(AppThemeChoice c) => switch (c) {
@@ -123,13 +143,25 @@ class AppThemes {
   };
 }
 
-/// Preferenze salvate sul dispositivo (solo il tema, in un file privato dell'app).
+/// Preferenze salvate sul dispositivo (tema, colore e Pro, in un file privato dell'app).
 class AppSettings extends ValueNotifier<AppThemeChoice> {
   AppSettings._() : super(AppThemeChoice.sistema);
   static final AppSettings instance = AppSettings._();
 
+  /// Pro attivo (acquisto unico su Google Play).
+  final ValueNotifier<bool> pro = ValueNotifier<bool>(false);
+
+  /// Colore d'accento in uso: 0 (quello di sempre) finché Pro non è attivo.
+  final ValueNotifier<int> accentIndex = ValueNotifier<int>(0);
+  int _chosenAccent = 0;
+
+  /// Colore scelto dall'utente (vale solo con Pro).
+  int get chosenAccent => _chosenAccent;
+
   static Future<File> _file() async =>
       File('${(await getApplicationSupportDirectory()).path}/impostazioni.json');
+
+  void _applyAccent() => accentIndex.value = pro.value ? _chosenAccent : 0;
 
   Future<void> load() async {
     try {
@@ -141,19 +173,44 @@ class AppSettings extends ValueNotifier<AppThemeChoice> {
         (c) => c.name == name,
         orElse: () => AppThemeChoice.sistema,
       );
+      final accent = data['accento'];
+      if (accent is int && accent >= 0 && accent < AppThemes.accents.length) {
+        _chosenAccent = accent;
+      }
+      pro.value = data['pro'] == true;
+      _applyAccent();
     } catch (_) {
       // Nessuna preferenza leggibile (primo avvio o test): resta Sistema.
     }
   }
 
-  Future<void> setTheme(AppThemeChoice choice) async {
-    value = choice;
+  Future<void> _save() async {
     try {
       final file = await _file();
       await file.parent.create(recursive: true);
-      await file.writeAsString(jsonEncode({'tema': choice.name}));
+      await file.writeAsString(
+        jsonEncode({'tema': value.name, 'accento': _chosenAccent, 'pro': pro.value}),
+      );
     } catch (_) {
-      // Il tema resta applicato per questa sessione anche se non si salva.
+      // La scelta resta applicata per questa sessione anche se non si salva.
     }
+  }
+
+  Future<void> setTheme(AppThemeChoice choice) async {
+    value = choice;
+    await _save();
+  }
+
+  Future<void> setAccent(int index) async {
+    if (index < 0 || index >= AppThemes.accents.length) return;
+    _chosenAccent = index;
+    _applyAccent();
+    await _save();
+  }
+
+  Future<void> setPro(bool active) async {
+    pro.value = active;
+    _applyAccent();
+    await _save();
   }
 }

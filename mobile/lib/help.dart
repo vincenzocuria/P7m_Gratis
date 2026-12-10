@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-const appVersion = '1.4.3 (20)';
+const appVersion = '1.5.0 (21)';
 const privacyUrl = 'https://vincenzocuria.github.io/P7m_Gratis/privacy.html';
 const supportEmail = 'support@vcuria.app';
 

@@ -1,8 +1,8 @@
-Informativa privacy — P7M Viewer
-Aggiornamento: 28 novembre 2026 · Versione 1.4.0
+Informativa privacy — P7M Viewer (nome su Google Play: P7M e Fatture XML - Viewer)
+Aggiornamento: 10 dicembre 2026 · Versione 1.5.0
 
 1. Sviluppatore e contatto
-P7M Viewer è pubblicata da Multimedia Services di Amato Helena, Via Monte San Michele 1, 87064 Corigliano-Rossano (CS), Italia, P.IVA 03903720781. Contatto privacy: privacy@vcuria.app. Sito dell'app: vcuria.app/apps/p7m-gratis. Informativa principale (italiano e inglese): vcuria.app/privacy/p7m-gratis.
+Nome dell'app su Google Play: P7M e Fatture XML - Viewer. Sviluppatore su Google Play: Vincenzo Curia. P7M Viewer è pubblicata da Multimedia Services di Amato Helena, Via Monte San Michele 1, 87064 Corigliano-Rossano (CS), Italia, P.IVA 03903720781. Contatto privacy: privacy@vcuria.app. Sito dell'app: vcuria.app/apps/p7m-gratis. Informativa principale (italiano e inglese): vcuria.app/privacy/p7m-gratis.
 
 2. Documenti sul dispositivo
 L'app accede ai file scelti dall'utente o ricevuti tramite le funzioni Apri con e Condividi del sistema. I documenti possono contenere dati personali, anche sensibili, e i certificati possono identificare i firmatari. Apertura, estrazione, visualizzazione della FatturaPA e verifiche crittografiche avvengono sul dispositivo. Puoi aprire anche fatture elettroniche XML/PA (.xml e .xml.p7m, compresi i lotti), vedere allegati, generare un PDF di cortesia e leggere le ricevute dello SdI. Questi dati (cedente, cliente, importi, IVA, IBAN e allegati) sono elaborati solo sul dispositivo e non vengono inviati a noi né a terzi. Il titolare non riceve i documenti né i nomi dei file attraverso queste funzioni.
@@ -21,6 +21,9 @@ I file originali, le copie salvate dall'utente e quelle ricevute da altre app no
 5. Salvataggio, condivisione e collegamenti
 Salva scrive una copia nella posizione scelta. Condividi trasferisce il file all'app selezionata dall'utente, che applica le proprie regole privacy. Il sito dello sviluppatore, l'informativa online e il download desktop si aprono nel browser esterno solo su richiesta: non includono documenti o nomi di file nei collegamenti. I siti e i loro fornitori possono trattare IP e dati di navigazione secondo le proprie informative.
 La pagina pubblica di questa informativa è ospitata da GitHub Pages. Informativa del servizio: https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement.
+
+5-bis. Acquisto Pro e «Altre app»
+L'app è gratuita; un acquisto unico facoltativo («P7M Viewer Pro», prodotto pro_lifetime) apre i colori d'accento extra. Il pagamento avviene solo nella finestra di Google Play, con l'account Google del telefono: non riceviamo né vediamo dati di pagamento o dell'acquirente. L'app conserva sul dispositivo solo l'informazione che Pro è attivo e chiede a Google Play gli acquisti già fatti (Ripristina). Nelle Impostazioni la voce «Altre app» mostra un elenco incluso nell'app di altre app dello stesso sviluppatore e apre la loro scheda su Google Play solo su richiesta: non scarica nulla e non invia dati. L'app contiene anche un avviso: non rappresenta né è collegata ad AgID, all'Agenzia delle Entrate, allo SdI o ad altri enti pubblici.
 
 6. Assistenza e diritti
 Se scrivi a support@vcuria.app, i dati che invii vengono utilizzati per gestire la richiesta e gli eventuali adempimenti connessi. Non inviare documenti personali o riservati: per segnalare un errore sono normalmente sufficienti descrizione, versione dell'app e un campione sintetico.
