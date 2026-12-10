@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'piattaforma.dart';
+
 /// Un'altra app dello stesso sviluppatore, nel foglio «Altre app».
 class AltraApp {
   const AltraApp(this.pacchetto, this.nome, this.descrizione, this.icona);
@@ -22,6 +24,15 @@ const altreApp = <AltraApp>[
   AltraApp('app.vcuria.categia', 'CategIA', 'Trova i gruppi di parole con un legame nascosto. Un livello al giorno.', Icons.grid_view_outlined),
 ];
 
+/// Le app da mostrare: su iPhone solo quelle già su App Store.
+List<AltraApp> get altreAppVisibili => [
+  for (final a in altreApp)
+    if (!suApple || idAppStore.containsKey(a.pacchetto)) a,
+];
+
+/// C'è almeno un'altra app da mostrare? Se no, la voce «Altre app» non si mette.
+bool get altreAppDisponibili => altreAppVisibili.isNotEmpty;
+
 Future<void> mostraAltreApp(BuildContext context) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
@@ -33,8 +44,12 @@ Future<void> mostraAltreApp(BuildContext context) => showModalBottomSheet<void>(
 Future<void> _apriSuPlay(BuildContext context, String pacchetto) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   for (final indirizzo in [
-    'market://details?id=$pacchetto',
-    'https://play.google.com/store/apps/details?id=$pacchetto',
+    if (suApple)
+      'https://apps.apple.com/app/id${idAppStore[pacchetto]}'
+    else ...[
+      'market://details?id=$pacchetto',
+      'https://play.google.com/store/apps/details?id=$pacchetto',
+    ],
   ]) {
     try {
       if (await launchUrl(Uri.parse(indirizzo), mode: LaunchMode.externalApplication)) return;
@@ -43,7 +58,7 @@ Future<void> _apriSuPlay(BuildContext context, String pacchetto) async {
     }
   }
   messenger?.showSnackBar(
-    const SnackBar(content: Text('Google Play non è disponibile ora. Riprova più tardi.')),
+    SnackBar(content: Text('$nomeNegozio non è disponibile ora. Riprova più tardi.')),
   );
 }
 
@@ -61,11 +76,11 @@ class _FoglioAltreApp extends  StatelessWidget {
         Text('Altre app', style: theme.textTheme.titleLarge),
         const SizedBox(height: 4),
         Text(
-          'Altre app dello stesso sviluppatore su Google Play.',
+          'Altre app dello stesso sviluppatore su $nomeNegozio.',
           style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 8),
-        for (final app in altreApp)
+        for (final app in altreAppVisibili)
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: CircleAvatar(
