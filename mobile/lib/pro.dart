@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
 import 'app_theme.dart';
+import 'piattaforma.dart';
 
-/// P7M Viewer Pro: acquisto unico su Google Play (`pro_lifetime`).
+/// P7M Viewer Pro: acquisto unico su Google Play o App Store (`pro_lifetime`).
 /// Apre i colori d'accento extra; lettura, verifica e salvataggio restano gratuiti.
 class ProService {
   ProService._();
@@ -23,7 +24,9 @@ class ProService {
       final store = InAppPurchase.instance;
       if (!await store.isAvailable()) return;
       store.purchaseStream.listen(_onPurchases, onError: (_) {});
-      await store.restorePurchases();
+      // Su iPhone no: lì il ripristino chiede la password dell'Apple ID e Apple lo vuole solo
+      // da «Ripristina»; gli acquisti rimasti a metà tornano da soli.
+      if (!suApple) await store.restorePurchases();
     } catch (_) {
       // Senza Google Play l'app funziona lo stesso: Pro resta com'è.
     }
@@ -159,7 +162,7 @@ class _ProPageState extends State<ProPage> {
                               ? 'Sblocca Pro · ${product.price}'
                               : waiting
                               ? 'Carico il prezzo…'
-                              : 'Google Play non è disponibile ora',
+                              : '$nomeNegozio non è disponibile ora',
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -169,7 +172,7 @@ class _ProPageState extends State<ProPage> {
                           await ProService.instance.restore();
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Controllo gli acquisti su Google Play…')),
+                              SnackBar(content: Text('Controllo gli acquisti su $nomeNegozio…')),
                             );
                           }
                         },
@@ -183,7 +186,7 @@ class _ProPageState extends State<ProPage> {
             Padding(
               padding: const EdgeInsets.only(top: 16),
               child: Text(
-                'Il pagamento avviene solo nella finestra di Google Play. L’app non riceve dati di pagamento.',
+                'Il pagamento avviene solo nella finestra di $nomeNegozio. L’app non riceve dati di pagamento.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),

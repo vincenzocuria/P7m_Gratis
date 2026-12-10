@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'altre_app.dart';
 import 'app_theme.dart';
 import 'help.dart';
+import 'piattaforma.dart';
 import 'pro.dart';
 
 const publisher = 'Multimedia Services di Amato Helena';
@@ -180,15 +181,17 @@ class SettingsPage extends StatelessWidget {
           const _SectionTitle('Informazioni'),
           _Group(
             children: [
-              ListTile(
-                key: const Key('altre_app_voce'),
-                leading: const Icon(Icons.apps_outlined),
-                title: const Text('Altre app'),
-                subtitle: const Text('Le altre app dello stesso sviluppatore su Google Play'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => mostraAltreApp(context),
-              ),
-              const _Divider(),
+              if (altreAppDisponibili) ...[
+                ListTile(
+                  key: const Key('altre_app_voce'),
+                  leading: const Icon(Icons.apps_outlined),
+                  title: const Text('Altre app'),
+                  subtitle: Text('Le altre app dello stesso sviluppatore su $nomeNegozio'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => mostraAltreApp(context),
+                ),
+                const _Divider(),
+              ],
               ListTile(
                 leading: const Icon(Icons.language),
                 title: const Text('Scopri vcuria.app'),
