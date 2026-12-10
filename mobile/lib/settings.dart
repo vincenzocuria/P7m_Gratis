@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'altre_app.dart';
 import 'app_theme.dart';
 import 'help.dart';
+import 'pro.dart';
 
 const publisher = 'Multimedia Services di Amato Helena';
 const developer = 'Vincenzo Curia';
@@ -67,6 +69,8 @@ class SettingsPage extends StatelessWidget {
                 padding: EdgeInsets.fromLTRB(12, 0, 12, 16),
                 child: ThemePicker(),
               ),
+              const _Divider(),
+              const _AccentSection(),
             ],
           ),
           const _SectionTitle('Verifica firme'),
@@ -177,6 +181,15 @@ class SettingsPage extends StatelessWidget {
           _Group(
             children: [
               ListTile(
+                key: const Key('altre_app_voce'),
+                leading: const Icon(Icons.apps_outlined),
+                title: const Text('Altre app'),
+                subtitle: const Text('Le altre app dello stesso sviluppatore su Google Play'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => mostraAltreApp(context),
+              ),
+              const _Divider(),
+              ListTile(
                 leading: const Icon(Icons.language),
                 title: const Text('Scopri vcuria.app'),
                 trailing: const Icon(Icons.open_in_new),
@@ -207,7 +220,46 @@ class SettingsPage extends StatelessWidget {
               ),
             ],
           ),
-          Padding(
+          const _SectionTitle('Avviso e fonti ufficiali'),
+          _Group(
+            children: [
+              const ListTile(
+                key: Key('avviso_enti_pubblici'),
+                leading: Icon(Icons.info_outline),
+                title: Text('App indipendente'),
+                subtitle: Text(
+                  'P7M Viewer non rappresenta né è collegata ad AgID, all’Agenzia delle Entrate, al Sistema di Interscambio o ad altri enti pubblici. Le verifiche mostrate non hanno valore legale.',
+                ),
+              ),
+              const _Divider(),
+              ListTile(
+                leading: const Icon(Icons.account_balance_outlined),
+                title: const Text('AgID: firme elettroniche'),
+                subtitle: const Text('agid.gov.it'),
+                trailing: const Icon(Icons.open_in_new),
+                onTap: () => openExternal(
+                  context,
+                  'https://www.agid.gov.it/it/piattaforme/firma-elettronica-qualificata',
+                ),
+              ),
+              const _Divider(),
+              ListTile(
+                leading: const Icon(Icons.receipt_long_outlined),
+                title: const Text('Fattura elettronica: regole ufficiali'),
+                subtitle: const Text('fatturapa.gov.it'),
+                trailing: const Icon(Icons.open_in_new),
+                onTap: () => openExternal(context, 'https://www.fatturapa.gov.it/it/index.html'),
+              ),
+              const _Divider(),
+              ListTile(
+                leading: const Icon(Icons.account_balance_outlined),
+                title: const Text('Agenzia delle Entrate'),
+                subtitle: const Text('agenziaentrate.gov.it'),
+                trailing: const Icon(Icons.open_in_new),
+                onTap: () => openExternal(context, 'https://www.agenziaentrate.gov.it/'),
+              ),
+            ],
+          ),          Padding(
             padding: const EdgeInsets.fromLTRB(8, 20, 8, 0),
             child: Text(
               'I documenti vengono elaborati sul dispositivo. Nessun account, nessuna pubblicità, nessun tracciamento.',
@@ -520,4 +572,96 @@ class _Divider extends StatelessWidget {
     indent: 56,
     color: Theme.of(context).colorScheme.outlineVariant,
   );
+}
+
+/// Colori d'accento: il primo è gratuito, gli altri si aprono con Pro.
+class _AccentSection extends StatelessWidget {
+  const _AccentSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return ListenableBuilder(
+      listenable: Listenable.merge([AppSettings.instance.pro, AppSettings.instance.accentIndex]),
+      builder: (context, _) {
+        final pro = AppSettings.instance.pro.value;
+        final current = AppSettings.instance.accentIndex.value;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: Text('Colore dell’app', style: theme.textTheme.titleMedium)),
+                  if (!pro)
+                    TextButton.icon(
+                      key: const Key('scopri_pro'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(builder: (_) => const ProPage()),
+                      ),
+                      icon: const Icon(Icons.workspace_premium_outlined, size: 20),
+                      label: const Text('Pro'),
+                    ),
+                ],
+              ),
+              Text(
+                pro
+                    ? 'Scegli il colore d’accento, in tema Chiaro e Scuro.'
+                    : 'Con Pro scegli il colore d’accento. Tutte le funzioni di lettura e verifica restano gratuite.',
+                style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  for (var i = 0; i < AppThemes.accents.length; i++)
+                    Semantics(
+                      button: true,
+                      selected: i == current,
+                      label: 'Colore ${AppThemes.accents[i].name}${i > 0 && !pro ? ', con Pro' : ''}',
+                      excludeSemantics: true,
+                      child: InkWell(
+                        key: Key('accento_$i'),
+                        customBorder: const CircleBorder(),
+                        onTap: () {
+                          if (i == 0 || pro) {
+                            AppSettings.instance.setAccent(i);
+                          } else {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(builder: (_) => const ProPage()),
+                            );
+                          }
+                        },
+                        child: Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppThemes.accents[i].seed,
+                            border: Border.all(
+                              color: i == current ? scheme.onSurface : scheme.outlineVariant,
+                              width: i == current ? 3 : 1,
+                            ),
+                          ),
+                          child: Icon(
+                            i == current
+                                ? Icons.check
+                                : (i > 0 && !pro ? Icons.lock_outline : null),
+                            size: 22,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
