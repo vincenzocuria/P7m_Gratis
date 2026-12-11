@@ -1,8 +1,10 @@
 # P7M Viewer su App Store: passi da fare su Mac
 
-Bundle ID: `app.vcuria.p7mGratis` · Nome su App Store: «P7M e Fatture XML - Viewer» · Versione: 1.5.0 (21) · Sviluppatore/venditore: Multimedia Services di Amato Helena (account Apple Developer *Organization*, serve il D-U-N-S).
+Bundle ID: `app.vcuria.p7mGratis` · Nome su App Store: «P7M e Fatture XML - Viewer» · Versione: 1.5.0 (22) · Sviluppatore/venditore: Vincenzo Curia (account Apple Developer *Individual*, Team ID `2Y6WF7GN8B`).
 
-**Nota sul Bundle ID:** su Android il pacchetto è `app.vcuria.p7m_gratis`, ma Apple non accetta il trattino basso negli identificatori: su iOS si usa `app.vcuria.p7mGratis` (già impostato nel progetto Xcode). Gli ID dei prodotti in-app restano uguali ad Android.
+**Nota sul Bundle ID:** su Android il pacchetto è `app.vcuria.p7m_gratis`, ma Apple non accetta il trattino basso negli identificatori: su iOS si usa `app.vcuria.p7mGratis` (già impostato nel progetto Xcode).
+
+**Nota sui prodotti in-app:** l'ID prodotto su iOS è `app.vcuria.p7m_gratis.pro_lifetime` (scoped all'app per evitare conflitti con CategIA che già usa `pro_lifetime` sullo stesso account Apple Developer). Su Android resta `pro_lifetime`.
 
 Il codice è già pronto per iPhone/iPad (StoreKit tramite `in_app_purchase`, «Ripristina» sempre visibile nella pagina Pro, nessun permesso richiesto). Su questo PC non c'è un Mac: la build e l'invio si fanno da Mac.
 
@@ -28,7 +30,9 @@ Il codice è già pronto per iPhone/iPad (StoreKit tramite `in_app_purchase`, «
 ## 3. Prodotti in-app (*Monetization → In-App Purchases*)
 | ID | Tipo | Prezzo |
 |---|---|---|
-| `pro_lifetime` | Non-consumable (P7M Viewer Pro) | 2,99 € |
+| `app.vcuria.p7m_gratis.pro_lifetime` | Non-consumable (P7M Viewer Pro) | 2,99 € |
+
+**Importante:** l'ID prodotto iOS è diverso da Android perché CategIA usa già `pro_lifetime` sullo stesso account Apple Developer. Il codice dell'app gestisce automaticamente l'ID corretto per piattaforma.
 
 Nome e descrizione in italiano (e inglese), schermata di revisione (la pagina Pro dell'app). Il pulsante «Ho già comprato: ripristina» è già nell'app (obbligatorio per Apple).
 

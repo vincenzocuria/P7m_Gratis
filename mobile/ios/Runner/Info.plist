@@ -4,28 +4,99 @@
 <dict>
     <key>NSAppTransportSecurity</key>
     <dict><key>NSAllowsArbitraryLoads</key><true/></dict>
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <false/>
     <key>CFBundleDocumentTypes</key>
-    <array><dict>
-        <key>CFBundleTypeName</key><string>Documento P7M</string>
-        <key>CFBundleTypeRole</key><string>Viewer</string>
-        <key>LSHandlerRank</key><string>Alternate</string>
-        <key>LSItemContentTypes</key><array><string>app.vcuria.p7m</string><string>com.rsa.pkcs-7</string><string>com.apple.pkcs7-mime</string></array>
-    </dict><dict>
-        <key>CFBundleTypeName</key><string>Documento PDF</string>
-        <key>CFBundleTypeRole</key><string>Viewer</string>
-        <key>LSHandlerRank</key><string>Alternate</string>
-        <key>LSItemContentTypes</key><array><string>com.adobe.pdf</string></array>
-    </dict></array>
-    <key>UTExportedTypeDeclarations</key>
-    <array><dict>
-        <key>UTTypeIdentifier</key><string>app.vcuria.p7m</string>
-        <key>UTTypeDescription</key><string>Documento firmato P7M</string>
-        <key>UTTypeConformsTo</key><array><string>public.data</string></array>
-        <key>UTTypeTagSpecification</key><dict>
-            <key>public.filename-extension</key><array><string>p7m</string></array>
-            <key>public.mime-type</key><array><string>application/pkcs7-mime</string><string>application/x-pkcs7-mime</string></array>
+    <array>
+        <dict>
+            <key>CFBundleTypeName</key><string>Documento P7M</string>
+            <key>CFBundleTypeRole</key><string>Viewer</string>
+            <key>LSHandlerRank</key><string>Alternate</string>
+            <key>LSItemContentTypes</key><array><string>app.vcuria.p7m</string><string>com.rsa.pkcs-7</string><string>com.apple.pkcs7-mime</string></array>
         </dict>
-    </dict></array>
+        <dict>
+            <key>CFBundleTypeName</key><string>Documento P7S</string>
+            <key>CFBundleTypeRole</key><string>Viewer</string>
+            <key>LSHandlerRank</key><string>Alternate</string>
+            <key>LSItemContentTypes</key><array><string>app.vcuria.p7s</string></array>
+        </dict>
+        <dict>
+            <key>CFBundleTypeName</key><string>Documento TSD</string>
+            <key>CFBundleTypeRole</key><string>Viewer</string>
+            <key>LSHandlerRank</key><string>Alternate</string>
+            <key>LSItemContentTypes</key><array><string>app.vcuria.tsd</string></array>
+        </dict>
+        <dict>
+            <key>CFBundleTypeName</key><string>Documento M7M</string>
+            <key>CFBundleTypeRole</key><string>Viewer</string>
+            <key>LSHandlerRank</key><string>Alternate</string>
+            <key>LSItemContentTypes</key><array><string>app.vcuria.m7m</string></array>
+        </dict>
+        <dict>
+            <key>CFBundleTypeName</key><string>Fattura Elettronica XML</string>
+            <key>CFBundleTypeRole</key><string>Viewer</string>
+            <key>LSHandlerRank</key><string>Alternate</string>
+            <key>LSItemContentTypes</key><array><string>public.xml</string><string>app.vcuria.fatturaPA</string></array>
+        </dict>
+        <dict>
+            <key>CFBundleTypeName</key><string>Documento PDF</string>
+            <key>CFBundleTypeRole</key><string>Viewer</string>
+            <key>LSHandlerRank</key><string>Alternate</string>
+            <key>LSItemContentTypes</key><array><string>com.adobe.pdf</string></array>
+        </dict>
+    </array>
+    <key>UTExportedTypeDeclarations</key>
+    <array>
+        <dict>
+            <key>UTTypeIdentifier</key><string>app.vcuria.p7m</string>
+            <key>UTTypeDescription</key><string>Documento firmato P7M</string>
+            <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+            <key>UTTypeTagSpecification</key><dict>
+                <key>public.filename-extension</key><array><string>p7m</string></array>
+                <key>public.mime-type</key><array><string>application/pkcs7-mime</string><string>application/x-pkcs7-mime</string></array>
+            </dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>app.vcuria.p7s</string>
+            <key>UTTypeDescription</key><string>Documento firmato P7S</string>
+            <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+            <key>UTTypeTagSpecification</key><dict>
+                <key>public.filename-extension</key><array><string>p7s</string></array>
+                <key>public.mime-type</key><array><string>application/pkcs7-signature</string></array>
+            </dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>app.vcuria.tsd</string>
+            <key>UTTypeDescription</key><string>Documento con marca temporale TSD</string>
+            <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+            <key>UTTypeTagSpecification</key><dict>
+                <key>public.filename-extension</key><array><string>tsd</string></array>
+                <key>public.mime-type</key><array><string>application/octet-stream</string></array>
+            </dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>app.vcuria.m7m</string>
+            <key>UTTypeDescription</key><string>Documento firmato M7M</string>
+            <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+            <key>UTTypeTagSpecification</key><dict>
+                <key>public.filename-extension</key><array><string>m7m</string></array>
+                <key>public.mime-type</key><array><string>application/pkcs7-mime</string></array>
+            </dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>app.vcuria.fatturaPA</string>
+            <key>UTTypeDescription</key><string>Fattura Elettronica Italiana</string>
+            <key>UTTypeConformsTo</key><array><string>public.xml</string></array>
+            <key>UTTypeTagSpecification</key><dict>
+                <key>public.filename-extension</key><array><string>xml</string></array>
+                <key>public.mime-type</key><array><string>text/xml</string><string>application/xml</string></array>
+            </dict>
+        </dict>
+    </array>
+    <key>LSSupportsOpeningDocumentsInPlace</key>
+    <true/>
+    <key>UIFileSharingEnabled</key>
+    <true/>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
