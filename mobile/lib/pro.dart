@@ -6,13 +6,14 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'app_theme.dart';
 import 'piattaforma.dart';
 
-/// P7M Viewer Pro: acquisto unico su Google Play o App Store (`pro_lifetime`).
+/// P7M Viewer Pro: acquisto unico su Google Play o App Store.
 /// Apre i colori d'accento extra; lettura, verifica e salvataggio restano gratuiti.
 class ProService {
   ProService._();
   static final ProService instance = ProService._();
 
-  static const productId = 'pro_lifetime';
+  /// ID prodotto IAP: su iOS scoped per evitare conflitti con CategIA che già usa `pro_lifetime`.
+  static String get productId => suApple ? 'app.vcuria.p7m_gratis.pro_lifetime' : 'pro_lifetime';
 
   bool _started = false;
 
