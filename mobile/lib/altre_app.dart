@@ -3,32 +3,79 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'piattaforma.dart';
 
-/// Un'altra app dello stesso sviluppatore, nel foglio «Altre app».
+/// Un'altra app dello stesso sviluppatore, nella vetrina «Altre app».
 class AltraApp {
-  const AltraApp(this.pacchetto, this.nome, this.descrizione, this.icona);
+  const AltraApp(
+    this.pacchetto,
+    this.nome,
+    this.descrizione,
+    this.icona, {
+    this.sito = 'https://vcuria.app',
+  });
+
   final String pacchetto;
   final String nome;
   final String descrizione;
   final IconData icona;
+
+  /// Pagina su vcuria.app (usata su iPhone se non c’è ancora l’ID App Store).
+  final String sito;
 }
 
 /// Elenco incluso nell'app (niente download). Solo app per adulti.
 const altreApp = <AltraApp>[
-  AltraApp('app.vcuria.apripec', 'ApriPEC', 'Apri PEC, ricevute, postacert.eml e daticert.xml. Offline, senza account.', Icons.mark_email_read_outlined),
-  AltraApp('app.vcuria.contagiorni', 'Contagiorni', 'Giorni e ore tra date, giorni lavorativi italiani e scadenze.', Icons.date_range_outlined),
-  AltraApp('it.spesia.calc', 'ScontIA Calc', 'IVA, sconti, preventivi e calcolatrice. Offline, senza account.', Icons.calculate_outlined),
-  AltraApp('it.soldia.app', 'soldIA', 'Gestione spese e budget mensile offline, senza banca.', Icons.account_balance_wallet_outlined),
-  AltraApp('com.vcuria.energia', 'EnergIA', 'Scansiona bollette luce e gas, confronta tariffe e crea preventivi PDF.', Icons.bolt_outlined),
-  AltraApp('com.spesa.grocerytracker', 'SpesIA', 'Liste della spesa, storico acquisti e prezzi sul tuo dispositivo.', Icons.shopping_cart_outlined),
-  AltraApp('app.vcuria.textia', 'TextIA', 'Editor di testo offline per codice, Markdown e configurazioni.', Icons.edit_note_outlined),
-  AltraApp('app.vcuria.categia', 'CategIA', 'Trova i gruppi di parole con un legame nascosto. Un livello al giorno.', Icons.grid_view_outlined),
+  AltraApp(
+    'app.vcuria.apripec',
+    'ApriPEC',
+    'Legge i messaggi PEC .eml con allegati e ricevute.',
+    Icons.mark_email_read_outlined,
+  ),
+  AltraApp(
+    'app.vcuria.contagiorni',
+    'Contagiorni',
+    'Giorni tra due date, giorni lavorativi e scadenze, offline.',
+    Icons.date_range_outlined,
+  ),
+  AltraApp(
+    'it.spesia.calc',
+    'ScontIA Calc',
+    'IVA, sconti e preventivi: tutto offline, senza account.',
+    Icons.calculate_outlined,
+  ),
+  AltraApp(
+    'it.soldia.app',
+    'soldIA',
+    'Spese e budget mensile sul telefono, senza collegare la banca.',
+    Icons.account_balance_wallet_outlined,
+  ),
+  AltraApp(
+    'com.vcuria.energia',
+    'EnergIA',
+    'Scansiona bollette luce e gas e confronta le tariffe.',
+    Icons.bolt_outlined,
+  ),
+  AltraApp(
+    'com.spesa.grocerytracker',
+    'SpesIA',
+    'Liste della spesa e storico prezzi, sul tuo dispositivo.',
+    Icons.shopping_cart_outlined,
+  ),
+  AltraApp(
+    'app.vcuria.textia',
+    'TextIA',
+    'Editor di testo offline; apre anche ZIP e RAR.',
+    Icons.edit_note_outlined,
+  ),
+  AltraApp(
+    'app.vcuria.categia',
+    'CategIA',
+    'Trova i gruppi di parole con un legame nascosto. Un livello al giorno.',
+    Icons.grid_view_outlined,
+  ),
 ];
 
-/// Le app da mostrare: su iPhone solo quelle già su App Store.
-List<AltraApp> get altreAppVisibili => [
-  for (final a in altreApp)
-    if (!suApple || idAppStore.containsKey(a.pacchetto)) a,
-];
+/// Tutte le app della vetrina (su iPhone si apre App Store o vcuria.app, mai Google Play).
+List<AltraApp> get altreAppVisibili => List<AltraApp>.unmodifiable(altreApp);
 
 /// C'è almeno un'altra app da mostrare? Se no, la voce «Altre app» non si mette.
 bool get altreAppDisponibili => altreAppVisibili.isNotEmpty;
@@ -41,28 +88,34 @@ Future<void> mostraAltreApp(BuildContext context) => showModalBottomSheet<void>(
   builder: (_) => const _FoglioAltreApp(),
 );
 
-Future<void> _apriSuPlay(BuildContext context, String pacchetto) async {
+/// Apre la scheda dell'app: Play su Android; App Store o vcuria.app su iPhone.
+Future<void> apriSchedaAltraApp(BuildContext context, AltraApp app) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
-  for (final indirizzo in [
-    if (suApple)
-      'https://apps.apple.com/app/id${idAppStore[pacchetto]}'
-    else ...[
-      'market://details?id=$pacchetto',
-      'https://play.google.com/store/apps/details?id=$pacchetto',
+  final idIos = idAppStore[app.pacchetto];
+  final indirizzi = <String>[
+    if (suApple) ...[
+      if (idIos != null) 'https://apps.apple.com/app/id$idIos',
+      app.sito,
+    ] else ...[
+      'market://details?id=${app.pacchetto}',
+      'https://play.google.com/store/apps/details?id=${app.pacchetto}',
     ],
-  ]) {
+  ];
+  for (final indirizzo in indirizzi) {
     try {
-      if (await launchUrl(Uri.parse(indirizzo), mode: LaunchMode.externalApplication)) return;
+      if (await launchUrl(Uri.parse(indirizzo), mode: LaunchMode.externalApplication)) {
+        return;
+      }
     } catch (_) {
       // Prova l'indirizzo successivo.
     }
   }
   messenger?.showSnackBar(
-    SnackBar(content: Text('$nomeNegozio non è disponibile ora. Riprova più tardi.')),
+    const SnackBar(content: Text('Impossibile aprire il link. Riprova più tardi.')),
   );
 }
 
-class _FoglioAltreApp extends  StatelessWidget {
+class _FoglioAltreApp extends StatelessWidget {
   const _FoglioAltreApp();
 
   @override
@@ -76,7 +129,7 @@ class _FoglioAltreApp extends  StatelessWidget {
         Text('Altre app', style: theme.textTheme.titleLarge),
         const SizedBox(height: 4),
         Text(
-          'Altre app dello stesso sviluppatore su $nomeNegozio.',
+          sottotitoloAltreApp,
           style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 8),
@@ -91,9 +144,7 @@ class _FoglioAltreApp extends  StatelessWidget {
             title: Text(app.nome),
             subtitle: Text(app.descrizione),
             trailing: const Icon(Icons.open_in_new, size: 20),
-            onTap: () async {
-              await _apriSuPlay(context, app.pacchetto);
-            },
+            onTap: () => apriSchedaAltraApp(context, app),
           ),
       ],
     );

@@ -22,7 +22,6 @@ import 'core/temporary_files.dart';
 import 'fattura_pdf.dart';
 import 'fattura_view.dart';
 import 'app_theme.dart';
-import 'pro.dart';
 import 'settings.dart';
 import 'supported_formats.dart';
 import 'pdf_preview.dart';
@@ -31,7 +30,6 @@ import 'pdf_export.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppSettings.instance.load();
-  unawaited(ProService.instance.init());
   runApp(const P7mApp());
 }
 

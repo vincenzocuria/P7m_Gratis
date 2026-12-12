@@ -340,7 +340,7 @@ void main() {
           await tester.tap(find.byTooltip('Impostazioni'));
           await tester.pumpAndSettle();
           expectReadable(tester, 'impostazioni');
-          expect(find.textContaining('Versione 1.4.3'), findsOneWidget);
+          expect(find.textContaining('Versione 1.5.1 (23)'), findsOneWidget);
           expect(find.textContaining('Pubblicata da'), findsNothing);
           await reveal(tester, find.text('Tema'));
           await tester.pumpAndSettle();

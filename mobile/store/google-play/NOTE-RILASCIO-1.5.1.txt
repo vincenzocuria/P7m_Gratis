@@ -1,0 +1,6 @@
+<it-IT>
+P7M Viewer è ora 100% gratuita: tutti i colori d’accento sono sbloccati, senza acquisti in-app. Piccoli ritocchi ai testi delle Impostazioni e alla vetrina «Altre app».
+</it-IT>
+<en-US>
+P7M Viewer is now 100% free: all accent colors are unlocked, with no in-app purchases. Minor copy polish in Settings and the "More apps" showcase.
+</en-US>

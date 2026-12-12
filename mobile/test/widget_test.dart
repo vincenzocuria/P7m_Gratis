@@ -212,7 +212,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Impostazioni'), findsOneWidget);
     expect(find.text('P7M Viewer'), findsWidgets);
-    expect(find.textContaining('Versione 1.4.3'), findsOneWidget);
+    expect(find.textContaining('Versione 1.5.1 (23)'), findsOneWidget);
     expect(find.textContaining('Pubblicata da'), findsNothing);
     expect(find.textContaining('Sviluppata da'), findsNothing);
     await tester.scrollUntilVisible(find.text('Versione per Windows'), 200);
