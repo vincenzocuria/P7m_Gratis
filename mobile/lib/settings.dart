@@ -5,7 +5,6 @@ import 'altre_app.dart';
 import 'app_theme.dart';
 import 'help.dart';
 import 'piattaforma.dart';
-import 'pro.dart';
 
 const publisher = 'Multimedia Services di Amato Helena';
 const developer = 'Vincenzo Curia';
@@ -60,7 +59,7 @@ class SettingsPage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                 child: Text(
-                  'Vale per tutta l’app: documenti, fatture, firme e finestre.',
+                  'Si applica a tutta l’app: documenti, fatture, firme e finestre.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -81,7 +80,7 @@ class SettingsPage extends StatelessWidget {
                 leading: const Icon(Icons.verified_user_outlined),
                 title: const Text('Verifica sul dispositivo'),
                 subtitle: const Text(
-                  'Integrità e certificati si controllano senza internet, con le radici del telefono.',
+                  'Integrità e certificati: tutto sul telefono, senza internet.',
                 ),
               ),
               const _Divider(),
@@ -89,7 +88,7 @@ class SettingsPage extends StatelessWidget {
                 leading: const Icon(Icons.wifi_tethering),
                 title: const Text('Controllo revoca online'),
                 subtitle: const Text(
-                  'Facoltativo, dalla scheda Firme. Contatta solo gli emittenti dei certificati: il documento non viene inviato.',
+                  'Opzionale, dalla scheda Firme. Contatta solo gli emittenti: il documento resta sul telefono.',
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => showDialog<void>(
@@ -121,7 +120,7 @@ class SettingsPage extends StatelessWidget {
                 leading: const Icon(Icons.cleaning_services_outlined),
                 title: const Text('Chiudi documento e pulisci temporanei'),
                 subtitle: const Text(
-                  'Gli originali e i file salvati non vengono toccati.',
+                  'Gli originali e i file che hai salvato restano al sicuro.',
                 ),
                 enabled: onClearDocuments != null,
                 onTap: onClearDocuments == null
@@ -163,7 +162,7 @@ class SettingsPage extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.privacy_tip_outlined),
                 title: const Text('Informativa privacy'),
-                subtitle: const Text('Disponibile anche senza connessione'),
+                subtitle: const Text('Anche senza internet'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(builder: (_) => const PrivacyPage()),
@@ -186,7 +185,7 @@ class SettingsPage extends StatelessWidget {
                   key: const Key('altre_app_voce'),
                   leading: const Icon(Icons.apps_outlined),
                   title: const Text('Altre app'),
-                  subtitle: Text('Le altre app dello stesso sviluppatore su $nomeNegozio'),
+                  subtitle: Text(sottotitoloAltreApp),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => mostraAltreApp(context),
                 ),
@@ -202,7 +201,7 @@ class SettingsPage extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.desktop_windows_outlined),
                 title: const Text('Versione per Windows'),
-                subtitle: const Text('Apri ed estrai i P7M sul computer'),
+                subtitle: const Text('Apri ed estrai i P7M sul PC'),
                 trailing: const Icon(Icons.open_in_new),
                 onTap: () => openExternal(
                   context,
@@ -262,10 +261,11 @@ class SettingsPage extends StatelessWidget {
                 onTap: () => openExternal(context, 'https://www.agenziaentrate.gov.it/'),
               ),
             ],
-          ),          Padding(
+          ),
+          Padding(
             padding: const EdgeInsets.fromLTRB(8, 20, 8, 0),
             child: Text(
-              'I documenti vengono elaborati sul dispositivo. Nessun account, nessuna pubblicità, nessun tracciamento.',
+              'I documenti restano sul dispositivo. Nessun account, nessuna pubblicità, nessun tracciamento.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
@@ -577,7 +577,7 @@ class _Divider extends StatelessWidget {
   );
 }
 
-/// Colori d'accento: il primo è gratuito, gli altri si aprono con Pro.
+/// Colori d'accento: tutti selezionabili liberamente.
 class _AccentSection extends StatelessWidget {
   const _AccentSection();
 
@@ -585,86 +585,55 @@ class _AccentSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return ListenableBuilder(
-      listenable: Listenable.merge([AppSettings.instance.pro, AppSettings.instance.accentIndex]),
-      builder: (context, _) {
-        final pro = AppSettings.instance.pro.value;
-        final current = AppSettings.instance.accentIndex.value;
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(child: Text('Colore dell’app', style: theme.textTheme.titleMedium)),
-                  if (!pro)
-                    TextButton.icon(
-                      key: const Key('scopri_pro'),
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(builder: (_) => const ProPage()),
-                      ),
-                      icon: const Icon(Icons.workspace_premium_outlined, size: 20),
-                      label: const Text('Pro'),
-                    ),
-                ],
-              ),
-              Text(
-                pro
-                    ? 'Scegli il colore d’accento, in tema Chiaro e Scuro.'
-                    : 'Con Pro scegli il colore d’accento. Tutte le funzioni di lettura e verifica restano gratuite.',
-                style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  for (var i = 0; i < AppThemes.accents.length; i++)
-                    Semantics(
-                      button: true,
-                      selected: i == current,
-                      label: 'Colore ${AppThemes.accents[i].name}${i > 0 && !pro ? ', con Pro' : ''}',
-                      excludeSemantics: true,
-                      child: InkWell(
-                        key: Key('accento_$i'),
-                        customBorder: const CircleBorder(),
-                        onTap: () {
-                          if (i == 0 || pro) {
-                            AppSettings.instance.setAccent(i);
-                          } else {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(builder: (_) => const ProPage()),
-                            );
-                          }
-                        },
-                        child: Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppThemes.accents[i].seed,
-                            border: Border.all(
-                              color: i == current ? scheme.onSurface : scheme.outlineVariant,
-                              width: i == current ? 3 : 1,
-                            ),
-                          ),
-                          child: Icon(
-                            i == current
-                                ? Icons.check
-                                : (i > 0 && !pro ? Icons.lock_outline : null),
-                            size: 22,
-                            color: Colors.white,
+    return ValueListenableBuilder<int>(
+      valueListenable: AppSettings.instance.accentIndex,
+      builder: (context, current, _) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Colore dell’app', style: theme.textTheme.titleMedium),
+            Text(
+              'Scegli il colore d’accento dell’app.',
+              style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                for (var i = 0; i < AppThemes.accents.length; i++)
+                  Semantics(
+                    button: true,
+                    selected: i == current,
+                    label: 'Colore ${AppThemes.accents[i].name}',
+                    excludeSemantics: true,
+                    child: InkWell(
+                      key: Key('accento_$i'),
+                      customBorder: const CircleBorder(),
+                      onTap: () => AppSettings.instance.setAccent(i),
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppThemes.accents[i].seed,
+                          border: Border.all(
+                            color: i == current ? scheme.onSurface : scheme.outlineVariant,
+                            width: i == current ? 3 : 1,
                           ),
                         ),
+                        child: i == current
+                            ? const Icon(Icons.check, size: 22, color: AppThemes.accentOnSeed)
+                            : null,
                       ),
                     ),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

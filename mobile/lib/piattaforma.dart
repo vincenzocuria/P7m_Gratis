@@ -1,12 +1,16 @@
 import 'package:flutter/foundation.dart';
 
-/// true su iPhone e iPad: lì acquisti e schede delle app passano dall'App Store.
+/// true su iPhone e iPad.
 bool get suApple => defaultTargetPlatform == TargetPlatform.iOS;
 
-/// Il nome del negozio da scrivere nei testi (mai «Google Play» su iPhone).
+/// Nome del negozio: mai «Google Play» su iPhone (Guideline 2.3.10).
 String get nomeNegozio => suApple ? 'App Store' : 'Google Play';
 
-/// Il numero di ogni app su App Store (`https://apps.apple.com/app/id<numero>`), per package
-/// Android. Lo assegna App Store Connect alla creazione dell'app: finché un'app non è qui,
-/// su iPhone non compare in «Altre app» (e se non ce n'è nessuna la voce non c'è).
+/// Sottotitolo della vetrina «Altre app», diverso per piattaforma.
+String get sottotitoloAltreApp => suApple
+    ? 'Scopri le altre nostre app su vcuria.app.'
+    : 'Le altre nostre app, gratuite e senza pubblicità.';
+
+/// Numero App Store Connect (`https://apps.apple.com/app/id…`), chiave = package Android.
+/// Se manca, su iPhone si apre il sito (mai Google Play).
 const idAppStore = <String, String>{};
