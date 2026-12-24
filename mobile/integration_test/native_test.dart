@@ -5,9 +5,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:p7m_gratis/help.dart';
 import 'package:p7m_gratis/main.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../test/pdf_broken_page_test.dart' show pdfWithBrokenPage;
 import 'fixtures.dart';
 
 void main() {
@@ -79,7 +81,7 @@ void main() {
     await state.receive({'bytes': pdfBytes, 'name': 'documento.pdf'});
     await tester.pumpAndSettle();
     expect(state.doc.isPlainPdf, true);
-    expect(find.text('PDF semplice • nessuna firma'), findsOneWidget);
+    expect(find.text('PDF'), findsOneWidget);
     expect(find.text('Firme'), findsNothing);
     expect(find.text('Controlla revoca online'), findsNothing);
     await tester.runAsync(
@@ -87,16 +89,35 @@ void main() {
     );
     await tester.pumpAndSettle();
     await binding.takeScreenshot('pdf-semplice');
-    await tester.tap(find.byTooltip('Informazioni e sviluppatore'));
+    // Un PDF con una pagina illeggibile: fino alla 1.5.1 chiudeva l'app.
+    await state.receive({
+      'bytes': pdfWithBrokenPage(),
+      'name': 'pagina_rotta.pdf',
+    });
     await tester.pumpAndSettle();
-    expect(find.text('Sviluppata da Vincenzo Curia'), findsOneWidget);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 3)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('pagina_rotta.pdf'), findsOneWidget);
+    expect(find.byType(PdfViewer), findsOneWidget);
+    await binding.takeScreenshot('pdf-pagina-rotta');
+    await tester.tap(find.byTooltip('Impostazioni'));
+    await tester.pumpAndSettle();
+    expect(find.text('Versione $appVersion'), findsOneWidget);
     // Let the platform compositor present the dialog before capturing its pixels.
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(seconds: 1)),
     );
     await tester.pumpAndSettle();
-    await binding.takeScreenshot('informazioni');
+    await binding.takeScreenshot('impostazioni');
+    await tester.scrollUntilVisible(
+      find.text('Come funziona'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.ensureVisible(find.text('Come funziona'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Come funziona'));
     await tester.pumpAndSettle();
     expect(find.text('1. Apri un documento'), findsOneWidget);
@@ -107,8 +128,14 @@ void main() {
     await binding.takeScreenshot('guida');
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Privacy'));
-    await tester.tap(find.text('Privacy'));
+    await tester.scrollUntilVisible(
+      find.text('Informativa privacy'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('Informativa privacy'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Informativa privacy'));
     await tester.pumpAndSettle();
     final privacy = tester
         .widget<SelectableText>(find.byType(SelectableText))
@@ -117,7 +144,7 @@ void main() {
     expect(privacy, contains('24 ore'));
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Chiudi'));
+    await tester.pageBack();
     await tester.pumpAndSettle();
     expect(
       state.doc.isPlainPdf,
@@ -135,6 +162,6 @@ void main() {
       findsOneWidget,
     );
     expect(find.byType(PdfViewer), findsNothing);
-    expect(find.text('Apri un P7M o PDF'), findsOneWidget);
+    expect(find.text('Apri un documento'), findsOneWidget);
   });
 }
