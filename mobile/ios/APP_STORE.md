@@ -1,6 +1,6 @@
 # P7M Viewer su App Store: passi da fare su Mac
 
-Bundle ID: `app.vcuria.p7mGratis` · Nome su App Store: «P7M e Fatture XML - Viewer» · Versione: 1.5.1 (23) · Sviluppatore/venditore: Vincenzo Curia (account Apple Developer *Individual*, Team ID `2Y6WF7GN8B`).
+Bundle ID: `app.vcuria.p7mGratis` · Nome su App Store: «P7M e Fatture XML - Viewer» · Versione: 1.5.2 (24) · Sviluppatore/venditore: Vincenzo Curia (account Apple Developer *Individual*, Team ID `2Y6WF7GN8B`).
 
 **Nota sul Bundle ID:** su Android il pacchetto è `app.vcuria.p7m_gratis`, ma Apple non accetta il trattino basso negli identificatori: su iOS si usa `app.vcuria.p7mGratis` (già impostato nel progetto Xcode).
 
@@ -11,7 +11,7 @@ L’app è **100% gratuita**, senza acquisti in-app. Su questo PC non c’è un 
 2. `git clone` del repo, poi nella cartella `mobile`: `flutter pub get`.
 3. `cd ios && pod install --repo-update` (se Cocoapods manca: `sudo gem install cocoapods`).
 4. Apri `ios/Runner.xcworkspace` in Xcode → target *Runner* → *Signing & Capabilities*: scegli il Team, lascia il Bundle ID `app.vcuria.p7mGratis`. Non aggiungere la capability In-App Purchase.
-5. `flutter build ipa --release --build-name 1.5.1 --build-number 23` (il build number deve crescere a ogni invio).
+5. `flutter build ipa --release --build-name 1.5.2 --build-number 24` (il build number deve crescere a ogni invio).
 6. Carica `build/ios/ipa/*.ipa` con l’app **Transporter** (o Xcode → Product → Archive → Distribute App → App Store Connect).
 7. In App Store Connect → TestFlight prova su un iPhone vero: apertura di un `.p7m` da File/Mail, scelta dei colori d’accento nelle Impostazioni, poi invia alla revisione.
 

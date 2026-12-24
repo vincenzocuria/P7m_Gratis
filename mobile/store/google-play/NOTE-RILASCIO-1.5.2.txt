@@ -1,0 +1,6 @@
+<it-IT>
+Corretto un errore che poteva chiudere l'app aprendo alcuni PDF danneggiati: ora si aprono e si vedono le pagine leggibili.
+</it-IT>
+<en-US>
+Fixed an error that could close the app when opening some damaged PDFs: they now open and show the pages that can be read.
+</en-US>

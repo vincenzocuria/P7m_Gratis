@@ -37,7 +37,7 @@ Un segno positivo compare solo con integrità, catena e revoca accertate. Questi
 
 ## Build e firma
 
-Flutter 3.47.1 / Dart 3.13.1; dipendenze fissate in pubspec.lock.
+Flutter 3.50.2 / Dart 3.14.2; dipendenze fissate in pubspec.lock.
 
 ```sh
 flutter pub get
