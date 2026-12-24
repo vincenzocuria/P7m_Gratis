@@ -1,0 +1,52 @@
+TITLE
+P7M Viewer: XML Invoices, PDF
+
+SHORT DESCRIPTION
+Open P7M files and Italian XML e-invoices, check signatures and save as PDF.
+
+FULL DESCRIPTION
+Received an Italian electronic invoice (FatturaPA XML) or a digitally signed .p7m file that your phone can't open? P7M Viewer opens it with one tap and shows it as a readable document, right on your phone and with no account.
+
+Please note: the app interface is in Italian.
+
+READABLE XML E-INVOICES
+• Open Italian XML e-invoices, signed (.xml.p7m) or unsigned, standard and simplified
+• Clear view with the same sections as the official style sheet: supplier, customer, line items with quantities and prices, VAT rates, totals and payment due dates
+• Payment IBAN shown clearly, copy it with one tap
+• Multiple documents in one file and attachments embedded in the XML, ready to open or save
+• Create a courtesy PDF of the invoice to save or share
+
+SDI NOTIFICATIONS EXPLAINED
+Delivery receipts, rejections and other notifications from the Italian exchange system (SdI) are explained in plain words, with the list of errors to fix when an invoice is rejected.
+
+P7M FILES AND DIGITAL SIGNATURES
+• Open P7M envelopes (CAdES) and extract the document: PDF, images, XML, text and a preview of Word documents
+• See signature integrity, certificate chain and timestamp separately
+• Also checks signatures inside PDFs (PAdES), countersignatures and Base64 P7M files
+• Optional online certificate revocation check, only after you confirm
+• Save or share the original signed file or just the extracted document
+
+PDF READER
+• Open plain PDFs, including password-protected ones, with clear notices
+• Save a copy without the password for PDFs whose password you know
+
+OPEN FROM ANYWHERE
+Open attachments from email, PEC, WhatsApp or your file manager with "Open with" or "Share". Four themes: System, Light, Dark and Soft.
+
+PRIVACY
+No ads and no account. Opening, invoice reading and signature checks happen on your phone: documents are not uploaded to the developer's servers. The revocation check, only if you start it, contacts the certificate issuers and sends your IP address and the certificate identifiers.
+
+Every feature is included, themes and accent colors too: there is nothing to buy. "More apps" from the same developer is in Settings.
+
+Note: the checks shown are not a qualified validation service or a legal certification of the signature. eIDAS qualification and full historical validity are not assessed. 50 MB per file, Android 7 or later.
+
+NOTICE
+P7M Viewer is an independent app: it does not represent and is not affiliated with the Italian Revenue Agency (Agenzia delle Entrate), the Exchange System (SdI), AgID or any other government body.
+
+Official sources:
+• E-invoicing and SdI: https://www.fatturapa.gov.it/it/index.html
+• Italian Revenue Agency: https://www.agenziaentrate.gov.it/
+• AgID, electronic signatures: https://www.agid.gov.it/it/piattaforme/firma-elettronica-qualificata
+
+Support: support@vcuria.app
+Privacy: https://vincenzocuria.github.io/P7m_Gratis/privacy.html

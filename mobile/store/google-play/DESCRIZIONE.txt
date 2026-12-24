@@ -1,35 +1,37 @@
-Nome: P7M e Fatture XML - Viewer
-Descrizione breve: Leggi PDF, apri ed estrai P7M. Verifiche sul dispositivo, senza account.
+TITOLO
+P7M e Fatture XML - Viewer
+
+DESCRIZIONE BREVE
+Apri file P7M, PDF e fatture XML da PEC. Offline, senza account né pubblicità.
 
 DESCRIZIONE COMPLETA
-P7M Viewer ti aiuta a leggere PDF e documenti contenuti nei file P7M direttamente sul telefono.
+Hai ricevuto un allegato .p7m via PEC o una fattura elettronica XML e non riesci ad aprirlo dal telefono? P7M Viewer ti permette di aprire, leggere e salvare subito file P7M, fatture elettroniche e PDF, senza pubblicità e senza account.
 
-• Apri un PDF semplice o una busta P7M, anche dagli allegati di altre app.
-• Estrai il contenuto dei P7M e visualizza PDF, immagini e documenti di testo.
-• Salva una copia o condividi il documento con l’app che scegli.
-• Consulta separatamente integrità della firma, catena dei certificati e marca temporale.
-• Controlla facoltativamente online lo stato di revoca dei certificati.
-• Trova guida, privacy, assistenza e versione desktop Windows nel menu ?.
+COSA PUOI FARE
+• Apri file P7M direttamente da PEC, email, WhatsApp o File
+• Leggi fatture elettroniche XML e XML.P7M in formato chiaro e leggibile
+• Estrai il contenuto dai file firmati (PDF, immagini, testi, Word) e salva o condividi una copia
+• Leggi i normali PDF con un visualizzatore veloce e pulito
+• Controlla firma digitale (CAdES e PAdES), firmatario, certificati e marca temporale
+• Verifica facoltativa online dello stato di revoca dei certificati, solo su tua richiesta
 
-Senza pubblicità e senza account. Apertura, estrazione e verifiche crittografiche sono eseguite sul dispositivo: il documento non viene caricato su un server dello sviluppatore.
+OFFLINE E PRIVATA
+Tutte le funzioni, compresi temi e colori d'accento, sono già incluse: niente acquisti, niente pubblicità. L'apertura, l'estrazione e le verifiche avvengono sul tuo dispositivo: nessun documento viene mai inviato ai nostri server.
 
-Il controllo della revoca online, solo dopo tua conferma, contatta gli emittenti e trasmette l’indirizzo IP e gli identificativi dei certificati. Alcuni servizi usano HTTP. È possibile usare l’app senza effettuare questo controllo.
+Nelle Impostazioni trovi anche «Altre app» per scoprire gli altri strumenti che abbiamo creato.
 
-I PDF semplici sono indicati chiaramente e non vengono trattati come buste P7M. Verifica anche le firme interne ai PDF (PAdES), le controfirme e i P7M salvati come testo Base64. Per i documenti Word mostra un'anteprima del testo.
+NOTE TECNICHE E TRASPARENZA
+• Limite consigliato: 50 MB per file. I file di altri formati estratti da un P7M possono essere salvati e aperti con un'app compatibile.
+• Il controllo facoltativo della revoca contatta solo gli emittenti dei certificati (alcuni servizi usano HTTP) trasmettendo IP e identificativi del certificato; puoi usare l'app anche completamente offline.
+• Le verifiche mostrate sono informative e non costituiscono un servizio di validazione qualificato eIDAS né una certificazione legale.
 
-Le verifiche mostrate non costituiscono un servizio di validazione qualificato né una certificazione della validità legale complessiva della firma. Qualificazione eIDAS e validità storica completa non sono accertate. Un esito non accertato segnala che non è stato possibile completare la verifica.
-
-Limite per file: 50 MB. Android 7 o successivo. Altri formati estratti possono essere salvati e aperti con un’app compatibile.
-
-Tutte le funzioni, compresi i colori d’accento, sono gratuite.
-Nelle Impostazioni trovi «Altre app»: le altre nostre app, gratuite e senza pubblicità.
-
-App indipendente: non rappresenta né è collegata ad AgID, all’Agenzia delle Entrate, al Sistema di Interscambio o ad altri enti pubblici.
+App indipendente: non rappresenta né è collegata ad AgID, all'Agenzia delle Entrate, al Sistema di Interscambio o ad altri enti pubblici.
 Fonti ufficiali:
-• AgID, firme elettroniche: https://www.agid.gov.it/it/piattaforme/firma-elettronica-qualificata
-• Fattura elettronica (regole e documentazione): https://www.fatturapa.gov.it/it/index.html
+• AgID – Firme elettroniche: https://www.agid.gov.it/it/piattaforme/firma-elettronica-qualificata
+• FatturaPA: https://www.fatturapa.gov.it/it/index.html
 • Agenzia delle Entrate: https://www.agenziaentrate.gov.it/
-Sviluppata da Vincenzo Curia.
+
+Sviluppata da Vincenzo Curia
 Assistenza: support@vcuria.app
 Sito: https://vcuria.app/
 Privacy: https://vincenzocuria.github.io/P7m_Gratis/privacy.html
