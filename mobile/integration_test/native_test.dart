@@ -126,7 +126,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await binding.takeScreenshot('guida');
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Informativa privacy'),
@@ -142,9 +142,9 @@ void main() {
         .data!;
     expect(privacy, contains('support@vcuria.app'));
     expect(privacy, contains('24 ore'));
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(
       state.doc.isPlainPdf,
