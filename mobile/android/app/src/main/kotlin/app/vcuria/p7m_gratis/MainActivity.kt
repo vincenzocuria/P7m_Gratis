@@ -7,9 +7,11 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
+import android.widget.Toast
 import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
@@ -21,6 +23,11 @@ class MainActivity : FlutterActivity() {
     private var saveBytes: ByteArray? = null
     private var saveName = ""
     private val saveRequest = 1943
+    // Ultimo documento aperto: Android può chiudere l'app in secondo piano e poi
+    // ricrearla con l'intent del primo avvio, che può essere di un altro file.
+    private var lastUri: Uri? = null
+    private var restored = false
+    private val lastUriKey = "p7m.lastUri"
     private val pickMimeTypes = arrayOf(
         "application/pkcs7-mime",
         "application/x-pkcs7-mime",
@@ -34,6 +41,16 @@ class MainActivity : FlutterActivity() {
         "message/rfc822",
         "application/vnd.ms-outlook",
     )
+    override fun onCreate(savedInstanceState: Bundle?) {
+        restored = savedInstanceState != null
+        lastUri = if (savedInstanceState == null) documentUri(intent)
+            else savedInstanceState.getString(lastUriKey)?.let(Uri::parse)
+        super.onCreate(savedInstanceState)
+    }
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        lastUri?.let { outState.putString(lastUriKey, it.toString()) }
+    }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.vcuria.p7m/files")
@@ -48,15 +65,18 @@ class MainActivity : FlutterActivity() {
                     runOnUiThread { result.success(answer) }
                 }
             } else if (call.method == "initialFile") {
-                val uri = documentUri(intent)
-                // Riaperta dalle app recenti: il permesso sul file di allora può essere
+                val uri = lastUri
+                // Riaperta dalle app recenti o ricreata da Android: il permesso sul file di allora può essere
                 // scaduto. Si parte dalla schermata iniziale, senza mostrare un errore.
-                val fromHistory = (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+                val fromHistory = restored || (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
                 if (uri == null) result.success(null) else read(uri) { data, error ->
                     if (error == null) result.success(data)
                     else if (fromHistory) result.success(null)
                     else result.error("READ", error, null)
                 }
+            } else if (call.method == "forgetFile") {
+                lastUri = null
+                result.success(null)
             } else if (call.method == "pickFile") {
                 if (pickResult != null) {
                     result.error("BUSY", "Selezione già in corso", null)
@@ -114,7 +134,7 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        documentUri(intent)?.let { uri -> read(uri) { data, error ->
+        documentUri(intent)?.let { uri -> lastUri = uri; read(uri) { data, error ->
             channel?.invokeMethod(if (error == null) "openFile" else "fileError", data ?: error)
         } }
     }
@@ -169,6 +189,24 @@ class MainActivity : FlutterActivity() {
             }
         }
     }
+    /**
+     * Android ha chiuso l'app mentre si sceglieva dove salvare: i dati non ci sono
+     * più, ma il file è già stato creato, vuoto. Si toglie e si avvisa. Un file con
+     * del contenuto, o di lunghezza sconosciuta, non si tocca mai.
+     */
+    private fun discardEmpty(uri: Uri) {
+        reader.execute {
+            try {
+                val size = contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize }
+                if (size == 0L) DocumentsContract.deleteDocument(contentResolver, uri)
+            } catch (e: Exception) {
+                // Il gestore dei file non permette di eliminarlo: resta l'avviso.
+            }
+            runOnUiThread {
+                Toast.makeText(applicationContext, "Salvataggio non riuscito. Riprova.", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     /** Rimette l'estensione se il nome scelto non l'ha più, o se finisce come "a.p7m (1)". */
     private fun keepExtension(uri: Uri, wanted: String): String = try {
         val current = displayName(uri) ?: wanted
@@ -192,8 +230,9 @@ class MainActivity : FlutterActivity() {
             saveResult = null
             saveBytes = null
             val target = data?.data
-            if (resultCode != Activity.RESULT_OK || target == null || bytes == null) pending?.success(null)
-            else if (pending != null) write(target, bytes, saveName, pending)
+            if (resultCode != Activity.RESULT_OK || target == null) pending?.success(null)
+            else if (bytes == null || pending == null) discardEmpty(target)
+            else write(target, bytes, saveName, pending)
             return
         }
         if (requestCode != pickRequest) {
@@ -202,13 +241,21 @@ class MainActivity : FlutterActivity() {
         }
         val pending = pickResult
         pickResult = null
-        if (pending == null) return
+        if (pending == null) {
+            // App ricreata durante la scelta: il file scelto si apre all'avvio.
+            if (resultCode == Activity.RESULT_OK) data?.data?.let { lastUri = it; restored = false }
+            return
+        }
         if (resultCode != Activity.RESULT_OK || data?.data == null) {
             pending.success(null)
             return
         }
-        read(data.data!!) { map, error ->
-            if (error != null) pending.error("READ", error, null) else pending.success(map)
+        val uri = data.data!!
+        read(uri) { map, error ->
+            if (error != null) pending.error("READ", error, null) else {
+                lastUri = uri
+                pending.success(map)
+            }
         }
     }
     override fun onDestroy() { reader.shutdown(); super.onDestroy() }

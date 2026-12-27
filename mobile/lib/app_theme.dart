@@ -46,6 +46,10 @@ extension StatusColorsOf on ThemeData {
   StatusColors get status => extension<StatusColors>() ?? AppThemes.lightStatus;
 }
 
+/// Pulsanti con testo lungo: a caratteri grandi il testo va su due righe e
+/// senza spazio verticale toccherebbe il bordo. Su una riga l'altezza non cambia.
+const paddingPulsante = EdgeInsets.fromLTRB(12, 10, 16, 10);
+
 class AppThemes {
   static const seed = Color(0xff14635c);
   static const tenueSeed = Color(0xff8c6b4f);

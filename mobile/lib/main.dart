@@ -699,6 +699,14 @@ class _HomeState extends State<Home> {
       error = null;
     });
     var failed = false;
+    if (Platform.isAndroid) {
+      try {
+        // Un documento chiuso non deve ricomparire se Android ricrea l'app.
+        await channel.invokeMethod<void>('forgetFile');
+      } catch (_) {
+        // Resta la chiusura del documento già fatta qui sopra.
+      }
+    }
     try {
       await startupCleanup;
       await WidgetsBinding.instance.endOfFrame;
@@ -1274,29 +1282,34 @@ class SaveOptionsSheet extends StatelessWidget {
     final buttons = <Widget>[
       if (offerOriginal)
         FilledButton.icon(
+          style: FilledButton.styleFrom(padding: paddingPulsante),
           onPressed: () => Navigator.pop(context, SaveChoice.original),
           icon: const Icon(Icons.verified_outlined),
           label: Text('$verb .$signed originale (firmato)'),
         ),
       offerOriginal
           ? OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(padding: paddingPulsante),
               onPressed: () => Navigator.pop(context, SaveChoice.document),
               icon: const Icon(Icons.description_outlined),
               label: Text(documentLabel),
             )
           : FilledButton.icon(
+              style: FilledButton.styleFrom(padding: paddingPulsante),
               onPressed: () => Navigator.pop(context, SaveChoice.document),
               icon: const Icon(Icons.description_outlined),
               label: Text(documentLabel),
             ),
       if (offerRemovePassword)
         OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(padding: paddingPulsante),
           onPressed: () => Navigator.pop(context, SaveChoice.removePassword),
           icon: const Icon(Icons.lock_open_outlined),
           label: Text('$verb PDF senza password'),
         ),
       if (offerReadablePdf)
         OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(padding: paddingPulsante),
           onPressed: () => Navigator.pop(context, SaveChoice.readablePdf),
           icon: const Icon(Icons.picture_as_pdf_outlined),
           label: Text('$verb fattura leggibile (PDF)'),

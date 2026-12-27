@@ -3,9 +3,9 @@
 // ufficiale AdE (fattura ordinaria e semplificata), tutto offline.
 import 'package:flutter/material.dart';
 
-import 'app_theme.dart';
 import 'package:flutter/services.dart';
 
+import 'app_theme.dart';
 import 'core/fatturapa.dart';
 
 typedef AllegatoAction = void Function(Allegato allegato);
@@ -58,24 +58,30 @@ class _FatturaViewState extends State<FatturaView>
         _Riassunto(corpo: corpo, fattura: f),
         const SizedBox(height: 8),
         if (widget.onExportPdf != null)
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.tonalIcon(
-                  onPressed: () => widget.onExportPdf!(false),
-                  icon: const Icon(Icons.picture_as_pdf_outlined),
-                  label: const Text('Salva PDF'),
+          // Stessa altezza anche quando solo uno dei due testi va a capo.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    style: FilledButton.styleFrom(padding: paddingPulsante),
+                    onPressed: () => widget.onExportPdf!(false),
+                    icon: const Icon(Icons.picture_as_pdf_outlined),
+                    label: const Text('Salva PDF'),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => widget.onExportPdf!(true),
-                  icon: const Icon(Icons.share_outlined),
-                  label: const Text('Condividi PDF'),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(padding: paddingPulsante),
+                    onPressed: () => widget.onExportPdf!(true),
+                    icon: const Icon(Icons.share_outlined),
+                    label: const Text('Condividi PDF'),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         _SoggettoCard(
           titolo: 'Cedente / prestatore',

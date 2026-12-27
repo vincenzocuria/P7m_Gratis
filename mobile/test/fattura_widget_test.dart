@@ -186,6 +186,36 @@ void main() {
     }
   });
 
+  for (final (larghezza, scala) in [(360.0, 1.0), (360.0, 1.3), (320.0, 2.0)]) {
+    testWidgets('Salva e Condividi PDF alti uguali: $larghezza x$scala', (tester) async {
+      tester.view.physicalSize = Size(larghezza, 740);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = scala;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: FatturaView(
+              fattura: parseXmlContent(fx('IT01234567890_A1B2C.xml')).fattura!,
+              onExportPdf: (_) {},
+            ),
+          ),
+        ),
+      );
+      Finder pulsante(String testo) =>
+          find.ancestor(of: find.text(testo), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
+      await tester.scrollUntilVisible(find.text('Condividi PDF'), 200,
+          scrollable: find.byType(Scrollable).first);
+      final salva = tester.getRect(find.descendant(of: pulsante('Salva PDF'), matching: find.byType(Material)));
+      final condividi = tester.getRect(find.descendant(of: pulsante('Condividi PDF'), matching: find.byType(Material)));
+      expect(salva.height, condividi.height);
+      final testo = tester.getRect(find.text('Condividi PDF'));
+      expect(testo.top - condividi.top, greaterThanOrEqualTo(8));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('Allegati: tocco apre, tasto salva; PDF leggibile dai pulsanti', (
     tester,
   ) async {
