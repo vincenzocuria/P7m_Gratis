@@ -138,6 +138,8 @@ class _FatturaViewState extends State<FatturaView> {
                   ? 'File firmato P7M (CAdES): dettagli nella scheda Firme'
                   : f.firmaXades
                   ? 'Firma XAdES nel file XML: non verificata da questa app'
+                  : (f.formato ?? f.versione).toUpperCase().startsWith('FPA')
+                  ? 'File XML senza firma: le fatture verso la PA sono firmate, questa è probabilmente una copia'
                   : 'File XML non firmato (normale per le fatture tra privati)',
             ),
           ],
@@ -215,7 +217,8 @@ class _FatturaViewState extends State<FatturaView> {
                             '${r.prezzoUnitario == null ? '' : ' × ${formatMoney(r.prezzoUnitario, c.valuta)}'}',
                       if (r.quantita == null && r.prezzoUnitario != null && !c.semplificata)
                         formatMoney(r.prezzoUnitario, c.valuta),
-                      'IVA ${r.iva}',
+                      if (r.ivaTesto(c.valuta).isNotEmpty)
+                        'IVA ${r.ivaTesto(c.valuta)}',
                       if (r.tipoCessione != null)
                         describe(tipiCessionePrestazione, r.tipoCessione),
                       if (r.ritenuta) 'soggetta a ritenuta',
@@ -263,6 +266,8 @@ class _FatturaViewState extends State<FatturaView> {
                       r.natura != null &&
                               (Importo.tryParse(r.aliquota)?.isZero ?? true)
                           ? describe(nature, r.natura)
+                          : r.aliquota == null
+                          ? 'IVA (aliquota non indicata in fattura)'
                           : 'Aliquota ${formatAliquota(r.aliquota)}',
                       style: theme.textTheme.bodyMedium,
                     ),

@@ -121,6 +121,13 @@ P7mDocument _decodeDocument((Uint8List, String) input) {
     );
   }
   if (!isSignedData(unwrapBase64(bytes))) {
+    if (['p7m', 'p7s'].contains(extension)) {
+      throw FormatException(
+        'Il file .$extension non è leggibile: è danneggiato, incompleto '
+        'oppure non è un vero file firmato digitalmente. '
+        'Chiedi al mittente di inviarlo di nuovo.',
+      );
+    }
     throw const FormatException(unsupportedFileMessage);
   }
   final document = decodeP7m(input);

@@ -414,6 +414,8 @@ class Soggetto {
 class RigaFattura {
   final String? numero, descrizione, quantita, unitaMisura, prezzoUnitario;
   final String? prezzoTotale, aliquotaIva, natura, periodo, tipoCessione;
+  /// Solo fattura semplificata: imposta indicata sulla riga.
+  final String? impostaIva;
   final bool ritenuta;
   final List<String> codiciArticolo, sconti, altriDati;
   const RigaFattura({
@@ -427,6 +429,7 @@ class RigaFattura {
     this.natura,
     this.periodo,
     this.tipoCessione,
+    this.impostaIva,
     this.ritenuta = false,
     this.codiciArticolo = const [],
     this.sconti = const [],
@@ -440,6 +443,15 @@ class RigaFattura {
       return natura!;
     }
     return formatAliquota(aliquotaIva);
+  }
+
+  /// Testo IVA della riga senza etichetta: "22%", "N4", "10% (6,00 €)",
+  /// "6,00 €" (semplificata con sola imposta) o vuoto se assente.
+  String ivaTesto([String divisa = 'EUR']) {
+    final base = iva;
+    final imposta = impostaIva == null ? null : formatMoney(impostaIva, divisa);
+    if (imposta == null) return base;
+    return base.isEmpty ? imposta : '$base ($imposta)';
   }
 }
 
@@ -933,6 +945,7 @@ CorpoFattura _corpoSemplificato(XmlElement body) {
         prezzoTotale: _text(b, 'Importo'),
         aliquotaIva: aliquota,
         natura: natura,
+        impostaIva: imposta,
       ),
     );
     // Nella semplificata l'importo è comprensivo di IVA.

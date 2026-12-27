@@ -218,7 +218,7 @@ Future<Uint8List> fatturaPdf(
             data: [
               for (final r in c.righe)
                 c.semplificata
-                    ? [r.descrizione ?? '', r.iva, money(r.prezzoTotale)]
+                    ? [r.descrizione ?? '', r.ivaTesto(c.valuta), money(r.prezzoTotale)]
                     : [
                         [
                           r.descrizione ?? '',
@@ -258,6 +258,8 @@ Future<Uint8List> fatturaPdf(
                   [
                     r.natura != null && (Importo.tryParse(r.aliquota)?.isZero ?? true)
                         ? describe(nature, r.natura)
+                        : r.aliquota == null
+                        ? 'Aliquota non indicata'
                         : formatAliquota(r.aliquota),
                     if (r.esigibilita != null && r.esigibilita != 'I')
                       esigibilitaIva[r.esigibilita] ?? r.esigibilita!,
