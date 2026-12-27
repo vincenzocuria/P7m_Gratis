@@ -4,9 +4,12 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import android.webkit.MimeTypeMap
 import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
@@ -14,6 +17,10 @@ class MainActivity : FlutterActivity() {
     private val reader = Executors.newSingleThreadExecutor()
     private var pickResult: MethodChannel.Result? = null
     private val pickRequest = 1942
+    private var saveResult: MethodChannel.Result? = null
+    private var saveBytes: ByteArray? = null
+    private var saveName = ""
+    private val saveRequest = 1943
     private val pickMimeTypes = arrayOf(
         "application/pkcs7-mime",
         "application/x-pkcs7-mime",
@@ -23,6 +30,9 @@ class MainActivity : FlutterActivity() {
         "text/xml",
         "application/xml",
         "application/octet-stream",
+        // Email e PEC non si leggono qui, ma chi le sceglie trova indicata ApriPEC.
+        "message/rfc822",
+        "application/vnd.ms-outlook",
     )
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -59,7 +69,40 @@ class MainActivity : FlutterActivity() {
                     putExtra(Intent.EXTRA_MIME_TYPES, pickMimeTypes)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                startActivityForResult(picker, pickRequest)
+                try {
+                    startActivityForResult(picker, pickRequest)
+                } catch (e: ActivityNotFoundException) {
+                    pickResult = null
+                    result.error("READ", "Impossibile leggere i documenti: manca l’app File del telefono.", null)
+                }
+            } else if (call.method == "saveFile") {
+                val bytes = call.argument<ByteArray>("bytes")
+                val name = call.argument<String>("name")
+                if (bytes == null || name.isNullOrBlank()) {
+                    result.error("SAVE", "Dati da salvare mancanti", null)
+                    return@setMethodCallHandler
+                }
+                if (saveResult != null) {
+                    result.error("BUSY", "Salvataggio già in corso", null)
+                    return@setMethodCallHandler
+                }
+                saveResult = result
+                saveBytes = bytes
+                saveName = name
+                val extension = name.substringAfterLast('.', "").lowercase()
+                val creator = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
+                        ?: "application/octet-stream"
+                    putExtra(Intent.EXTRA_TITLE, name)
+                }
+                try {
+                    startActivityForResult(creator, saveRequest)
+                } catch (e: ActivityNotFoundException) {
+                    saveResult = null
+                    saveBytes = null
+                    result.error("SAVE", "Manca l’app File del telefono", null)
+                }
             } else result.notImplemented()
         }
     }
@@ -81,9 +124,7 @@ class MainActivity : FlutterActivity() {
                 require(uri.scheme == "content" || uri.scheme == "file")
                 var name = uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "documento.p7m"
                 if (uri.scheme == "content") {
-                    contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                        if (cursor.moveToFirst()) name = cursor.getString(0)?.takeIf { it.isNotBlank() } ?: name
-                    }
+                    name = displayName(uri) ?: name
                 }
                 val bytes = contentResolver.openInputStream(uri)!!.use { stream ->
                     val output = java.io.ByteArrayOutputStream()
@@ -105,8 +146,56 @@ class MainActivity : FlutterActivity() {
             }
         }
     }
+    private fun displayName(uri: Uri): String? =
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0)?.takeIf { it.isNotBlank() } else null
+        }
+    /** Scrive la copia nel punto scelto e restituisce il nome con cui è stata salvata. */
+    private fun write(uri: Uri, bytes: ByteArray, name: String, result: MethodChannel.Result) {
+        reader.execute {
+            try {
+                // "wt" svuota il file prima di scrivere: con "w", da Android 10, sostituendo
+                // un file più lungo resterebbe in fondo un pezzo di quello vecchio.
+                val stream = try {
+                    contentResolver.openOutputStream(uri, "wt")
+                } catch (e: Exception) {
+                    contentResolver.openOutputStream(uri, "w")
+                }
+                requireNotNull(stream).use { it.write(bytes) }
+                val saved = keepExtension(uri, name)
+                runOnUiThread { result.success(saved) }
+            } catch (e: Exception) {
+                runOnUiThread { result.error("SAVE", "Salvataggio non riuscito", null) }
+            }
+        }
+    }
+    /** Rimette l'estensione se il nome scelto non l'ha più, o se finisce come "a.p7m (1)". */
+    private fun keepExtension(uri: Uri, wanted: String): String = try {
+        val current = displayName(uri) ?: wanted
+        val extension = wanted.substringAfterLast('.', "")
+        if (extension.isEmpty() || current.endsWith(".$extension", ignoreCase = true)) current
+        else {
+            val copy = Regex("^(.*)\\.${Regex.escape(extension)}( \\(\\d+\\))$", RegexOption.IGNORE_CASE).find(current)
+            val target = if (copy == null) "$current.$extension"
+                else "${copy.groupValues[1]}${copy.groupValues[2]}.$extension"
+            DocumentsContract.renameDocument(contentResolver, uri, target)?.let { displayName(it) } ?: current
+        }
+    } catch (e: Exception) {
+        // Il file è già salvato: il nome resta quello dato dal telefono.
+        wanted
+    }
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == saveRequest) {
+            val pending = saveResult
+            val bytes = saveBytes
+            saveResult = null
+            saveBytes = null
+            val target = data?.data
+            if (resultCode != Activity.RESULT_OK || target == null || bytes == null) pending?.success(null)
+            else if (pending != null) write(target, bytes, saveName, pending)
+            return
+        }
         if (requestCode != pickRequest) {
             super.onActivityResult(requestCode, resultCode, data)
             return

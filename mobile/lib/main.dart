@@ -523,7 +523,8 @@ class _HomeState extends State<Home> {
       } else if (choice == SaveChoice.removePassword) {
         final consent = await showDialog<bool>(
           context: context,
-          builder: (_) => const PdfExportConsentDialog(),
+          builder: (_) =>
+              PdfExportConsentDialog(signed: d.signers.isNotEmpty),
         );
         if (!mounted || consent != true) return;
         var attempts = 0;
@@ -570,6 +571,24 @@ class _HomeState extends State<Home> {
     }
   }
 
+  /// Chiede nome e cartella e salva. Restituisce il nome del file salvato, o
+  /// null se si annulla.
+  Future<String?> saveCopy(Uint8List bytes, String name) async {
+    if (Platform.isAndroid) {
+      try {
+        return await channel.invokeMethod<String>('saveFile', {
+          'bytes': bytes,
+          'name': name,
+        });
+      } on MissingPluginException {
+        // Test o ambiente senza il salvataggio nativo: si usa FilePicker.
+      }
+    }
+    final uri = await FilePicker.saveFile(fileName: name, bytes: bytes);
+    if (uri == null) return null;
+    return uri.pathSegments.isEmpty ? '' : uri.pathSegments.last;
+  }
+
   /// Salva (scegliendo la cartella) o condivide una copia dei byte.
   Future<void> deliver(
     Uint8List bytes,
@@ -593,13 +612,13 @@ class _HomeState extends State<Home> {
         ),
       );
     } else {
-      final saved = await FilePicker.saveFile(
-        fileName: TemporaryFiles.exportName(name),
-        bytes: bytes,
-      );
+      final saved = await saveCopy(bytes, TemporaryFiles.exportName(name));
       if (mounted && saved != null) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(savedMessage)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(saved.isEmpty ? savedMessage : '$savedMessage: $saved'),
+          ),
+        );
       }
     }
   }
