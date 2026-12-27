@@ -82,6 +82,36 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('Recensione: non mentre si salva o si tocca, poi in un momento tranquillo', (tester) async {
+    inPrimoPiano(tester);
+    uso.documentiAperti = 5;
+    await tester.pumpWidget(const P7mApp());
+    await apri(tester);
+    await passa(tester, const Duration(seconds: 28));
+    await tester.tap(find.byTooltip('Salva'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(SaveOptionsSheet), findsOneWidget);
+    await passa(tester, const Duration(seconds: 30));
+    expect(richieste(), 0, reason: 'foglio Salva aperto');
+    await tester.tap(find.text('Annulla'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(SaveOptionsSheet), findsNothing);
+    await passa(tester, const Duration(seconds: 5));
+    expect(richieste(), 0, reason: 'appena toccato lo schermo');
+    await passa(tester, const Duration(seconds: 16), finche: () => richieste() > 0);
+    expect(richieste(), 1);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Recensione: mai se si inizia a salvare mentre lo store risponde', (tester) async {
+    inPrimoPiano(tester);
+    uso.documentiAperti = 5;
+    await uso.chiediRecensione(momentoAdatto: () => false);
+    expect(richieste(), 0);
+    expect(uso.ultimaRichiesta, isNull);
+  });
+
   testWidgets('Recensione: mai da un’altra pagina o con un documento non aperto', (tester) async {
     inPrimoPiano(tester);
     uso.documentiAperti = 5;

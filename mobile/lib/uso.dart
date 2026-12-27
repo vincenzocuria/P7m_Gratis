@@ -77,14 +77,19 @@ class UsoApp extends ChangeNotifier {
 
   /// Mostra la finestra ufficiale dello store, che decide da sola se comparire.
   /// Nessuna domanda prima e nessun filtro sul voto: lo vietano Google e Apple.
-  Future<void> chiediRecensione() async {
+  /// [momentoAdatto] si ricontrolla subito prima: mentre lo store risponde si
+  /// può avere già toccato Salva.
+  Future<void> chiediRecensione({bool Function()? momentoAdatto}) async {
     if (!puoChiedereRecensione()) return;
-    // Segnata prima della chiamata: un errore non deve ripetere la richiesta.
-    ultimaRichiesta = DateTime.now();
-    await _save();
     try {
       final store = InAppReview.instance;
-      if (await store.isAvailable()) await store.requestReview();
+      if (!await store.isAvailable()) return;
+      if (!puoChiedereRecensione() || momentoAdatto?.call() == false) return;
+      // Segnata prima della chiamata: un errore non deve ripetere la richiesta.
+      ultimaRichiesta = DateTime.now();
+      final salvataggio = _save();
+      await store.requestReview();
+      await salvataggio;
     } catch (_) {
       // Store assente o non raggiungibile: l'app continua senza avvisi.
     }

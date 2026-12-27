@@ -79,7 +79,7 @@ class SettingsPage extends StatelessWidget {
                 leading: const Icon(Icons.verified_user_outlined),
                 title: const Text('Verifica sul dispositivo'),
                 subtitle: const Text(
-                  'Integrità e certificati: tutto sul telefono, senza internet.',
+                  'Integrità e certificati: tutto sul dispositivo, senza internet.',
                 ),
               ),
               const _Divider(),
@@ -87,7 +87,7 @@ class SettingsPage extends StatelessWidget {
                 leading: const Icon(Icons.wifi_tethering),
                 title: const Text('Controllo revoca online'),
                 subtitle: const Text(
-                  'Opzionale, dalla scheda Firme. Contatta solo gli emittenti: il documento resta sul telefono.',
+                  'Opzionale, dalla scheda Firme. Contatta solo gli emittenti: il documento resta sul dispositivo.',
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => showDialog<void>(

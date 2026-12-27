@@ -66,6 +66,21 @@ void main() {
       expect(await originale.exists(), true);
     });
 
+    test('Avvio: in una cartella recente si toglie solo il file vecchio', () async {
+      final inbox = await Directory('${tmp.path}/Inbox').create();
+      final vecchio = await File('${inbox.path}/vecchio.p7m').writeAsString('x');
+      // Il cambio di stato non si può retrodatare: passa un po' di tempo vero.
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      final recente = await File('${inbox.path}/recente.p7m').writeAsString('x');
+      final arrivo = (await recente.stat()).changed;
+      await TemporaryFiles.cleanPickerCopies(
+        tmp,
+        now: arrivo.add(const Duration(hours: 24)),
+      );
+      expect(await vecchio.exists(), false);
+      expect(await recente.exists(), true);
+    });
+
     test('Avvio: via le copie di ieri, non quelle appena arrivate', () async {
       final vecchio = DateTime.now().subtract(const Duration(days: 900));
       final arrivata = await File('${tmp.path}/arrivata.pdf').writeAsString('x');

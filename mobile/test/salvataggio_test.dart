@@ -12,6 +12,7 @@ import 'package:p7m_gratis/pdf_preview.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 class SelettoreFinto extends FilePickerPlatform {
+  bool restituisceCartella = false;
   Uint8List? bytes;
   String? nome;
   var chiamate = 0;
@@ -35,7 +36,9 @@ class SelettoreFinto extends FilePickerPlatform {
     if (annulla) return null;
     this.bytes = bytes;
     nome = fileName;
-    return Uri.file('/cartella/scelto da me.pdf');
+    return Uri.file(
+      restituisceCartella ? '/cartella/Prova' : '/cartella/scelto da me.${fileName.split('.').last}',
+    );
   }
 }
 
@@ -97,7 +100,16 @@ void main() {
     expect(selettore.nome, 'IT01234567890_A1B2C.xml.p7m');
     expect(selettore.bytes, file('fatturapa/IT01234567890_A1B2C.xml.p7m'));
     await attendi(tester, () => vede(find.textContaining('Documento salvato')));
-    expect(find.text('Documento salvato: scelto da me.pdf'), findsOneWidget);
+    expect(find.text('Documento salvato: scelto da me.p7m'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Se torna la cartella, il messaggio non la spaccia per il file', (tester) async {
+    selettore.restituisceCartella = true;
+    await apri(tester, 'fatturapa/IT01234567890_FPR01.xml');
+    await scegli(tester, 'Salva file XML originale');
+    await attendi(tester, () => vede(find.textContaining('Documento salvato')));
+    expect(find.text('Documento salvato'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

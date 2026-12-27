@@ -43,11 +43,21 @@ class TemporaryFiles {
   /// dell'originale, che può essere vecchia di anni.
   static Future<void> cleanPickerCopies(Directory tmp, {DateTime? now}) async {
     final cutoff = (now ?? DateTime.now()).subtract(const Duration(hours: 24));
-    await for (final item in tmp.list(followLinks: false)) {
+    for (final item in await tmp.list(followLinks: false).toList()) {
       try {
         final stat = await item.stat();
-        if (stat.modified.isBefore(cutoff) && stat.changed.isBefore(cutoff)) {
-          await item.delete(recursive: true);
+        final old =
+            stat.modified.isBefore(cutoff) && stat.changed.isBefore(cutoff);
+        if (item is Directory) {
+          // La data di una cartella (Inbox) cambia a ogni arrivo: conta quella
+          // di ogni file. La cartella si toglie solo se resta vuota.
+          final wasEmpty = await item.list().isEmpty;
+          await cleanPickerCopies(item, now: now);
+          if ((old || !wasEmpty) && await item.list().isEmpty) {
+            await item.delete();
+          }
+        } else if (old) {
+          await item.delete();
         }
       } on FileSystemException {
         // Un elemento bloccato non ferma la pulizia degli altri.

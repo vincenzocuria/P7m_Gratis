@@ -32,7 +32,7 @@ class HelpPage extends StatelessWidget {
         _HelpCard(
           Icons.verified_user_outlined,
           '3. Comprendi le firme',
-          'La scheda Firme compare per i P7M e per i PDF firmati (PAdES), con le eventuali controfirme. Integrità indica se il contenuto corrisponde alla firma; il certificato viene controllato con le radici del telefono. Non accertata significa che mancano elementi per concludere: non equivale automaticamente a una firma falsa.',
+          'La scheda Firme compare per i P7M e per i PDF firmati (PAdES), con le eventuali controfirme. Integrità indica se il contenuto corrisponde alla firma; il certificato viene controllato con le radici del dispositivo. Non accertata significa che mancano elementi per concludere: non equivale automaticamente a una firma falsa.',
         ),
         _HelpCard(
           Icons.wifi,

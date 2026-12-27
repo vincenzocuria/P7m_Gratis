@@ -57,7 +57,7 @@ const altreApp = <AltraApp>[
   AltraApp(
     'it.soldia.app',
     'soldIA',
-    'Spese e budget mensile sul telefono, senza collegare la banca.',
+    'Spese e budget mensile sul dispositivo, senza collegare la banca.',
     Icons.account_balance_wallet_outlined,
   ),
   AltraApp(

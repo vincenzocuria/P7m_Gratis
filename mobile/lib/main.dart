@@ -88,6 +88,10 @@ class _HomeState extends State<Home> {
   /// Tempo di lettura prima di poter chiedere una recensione.
   static const attesaRecensione = Duration(seconds: 30);
   Timer? timerRecensione;
+
+  /// Secondi senza tocchi né operazioni prima di chiedere una recensione.
+  static const attesaQuiete = Duration(seconds: 8);
+  Timer? quiete;
   Future<void> updateCertificates(P7mDocument document, int id) async {
     for (var i = 0; i < document.signers.length; i++) {
       final assessment = await CertificateService.assess(document.signers[i]);
@@ -152,14 +156,36 @@ class _HomeState extends State<Home> {
     timerRecensione = Timer(attesaRecensione, () => chiediRecensione(id));
   }
 
-  /// Chiede la recensione solo con il documento in primo piano: mai sopra una
-  /// finestra, un'altra pagina, un errore o un'operazione in corso.
+  /// Un tocco qualsiasi, anche in una finestra, rimanda la richiesta.
+  void segnaTocco(PointerEvent event) {
+    quiete?.cancel();
+    quiete = Timer(attesaQuiete, () {});
+  }
+
+  /// Documento in primo piano: mai sopra una finestra, un'altra pagina, un
+  /// errore o un'operazione in corso.
+  bool momentoAdatto(int id) =>
+      mounted &&
+      generation == id &&
+      doc != null &&
+      !busy &&
+      !choosing &&
+      !exporting &&
+      !checkingRevocation &&
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+      ModalRoute.of(context)?.isCurrent == true;
+
+  /// Chiede la recensione solo mentre si legge, senza toccare lo schermo da
+  /// qualche secondo; altrimenti riprova più tardi con lo stesso documento.
   void chiediRecensione(int id) {
     if (!mounted || generation != id || doc == null) return;
-    if (busy || choosing || exporting || checkingRevocation) return;
-    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
-    if (ModalRoute.of(context)?.isCurrent != true) return;
-    unawaited(UsoApp.instance.chiediRecensione());
+    if (!UsoApp.instance.puoChiedereRecensione()) return;
+    bool adatto() => momentoAdatto(id) && quiete?.isActive != true;
+    if (!adatto()) {
+      timerRecensione = Timer(attesaQuiete, () => chiediRecensione(id));
+      return;
+    }
+    unawaited(UsoApp.instance.chiediRecensione(momentoAdatto: adatto));
   }
 
   void drainPending() {
@@ -304,6 +330,7 @@ class _HomeState extends State<Home> {
   void initState() {
     super.initState();
     startupCleanup = cleanOldExports();
+    WidgetsBinding.instance.pointerRouter.addGlobalRoute(segnaTocco);
     channel.setMethodCallHandler((call) async {
       if (call.method == 'openFile') {
         await receive(call.arguments);
@@ -383,6 +410,8 @@ class _HomeState extends State<Home> {
   @override
   void dispose() {
     timerRecensione?.cancel();
+    quiete?.cancel();
+    WidgetsBinding.instance.pointerRouter.removeGlobalRoute(segnaTocco);
     channel.setMethodCallHandler(null);
     super.dispose();
   }
@@ -597,7 +626,11 @@ class _HomeState extends State<Home> {
     try {
       final uri = await FilePicker.saveFile(fileName: name, bytes: bytes);
       if (uri == null) return null;
-      return uri.pathSegments.isEmpty ? '' : uri.pathSegments.last;
+      // Con «Conserva entrambi» iPhone può restituire la cartella: se non è di
+      // certo il file, il messaggio resta senza nome.
+      final saved = uri.pathSegments.isEmpty ? '' : uri.pathSegments.last;
+      final extension = fileExtension(name);
+      return extension != null && fileExtension(saved) == extension ? saved : '';
     } finally {
       // Anche dopo un annullamento: può essere la copia senza password.
       if (Platform.isIOS) {

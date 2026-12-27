@@ -93,7 +93,7 @@ class MainActivity : FlutterActivity() {
                     startActivityForResult(picker, pickRequest)
                 } catch (e: ActivityNotFoundException) {
                     pickResult = null
-                    result.error("READ", "Impossibile leggere i documenti: manca l’app File del telefono.", null)
+                    result.error("READ", "Impossibile leggere i documenti: manca l’app File del dispositivo.", null)
                 }
             } else if (call.method == "saveFile") {
                 val bytes = call.argument<ByteArray>("bytes")
@@ -121,7 +121,7 @@ class MainActivity : FlutterActivity() {
                 } catch (e: ActivityNotFoundException) {
                     saveResult = null
                     saveBytes = null
-                    result.error("SAVE", "Manca l’app File del telefono", null)
+                    result.error("SAVE", "Manca l’app File del dispositivo", null)
                 }
             } else result.notImplemented()
         }
