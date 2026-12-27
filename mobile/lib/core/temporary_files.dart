@@ -19,6 +19,42 @@ class TemporaryFiles {
     }
   }
 
+  /// Su iPhone il selettore passa dalla cartella tmp dell'app, sia per aprire
+  /// sia per salvare, e lascia lì la copia: si toglie appena non serve più.
+  /// Tocca solo ciò che sta dentro [tmp]; se qualcosa va storto resta la
+  /// pulizia all'avvio.
+  static Future<void> deletePickerCopy(String path, {Directory? tmp}) async {
+    try {
+      final base = await (tmp ?? Directory.systemTemp).resolveSymbolicLinks();
+      final file = File(await File(path).resolveSymbolicLinks());
+      if (!file.path.startsWith('$base/')) return;
+      await file.delete();
+      final folder = file.parent;
+      if (folder.path != base && await folder.list().isEmpty) {
+        await folder.delete();
+      }
+    } on FileSystemException {
+      // Già tolta dal sistema o non più accessibile.
+    }
+  }
+
+  /// Avvio su iPhone: toglie da tmp le copie rimaste da più di 24 ore. Conta
+  /// anche la data di arrivo: una copia conserva la data di modifica
+  /// dell'originale, che può essere vecchia di anni.
+  static Future<void> cleanPickerCopies(Directory tmp, {DateTime? now}) async {
+    final cutoff = (now ?? DateTime.now()).subtract(const Duration(hours: 24));
+    await for (final item in tmp.list(followLinks: false)) {
+      try {
+        final stat = await item.stat();
+        if (stat.modified.isBefore(cutoff) && stat.changed.isBefore(cutoff)) {
+          await item.delete(recursive: true);
+        }
+      } on FileSystemException {
+        // Un elemento bloccato non ferma la pulizia degli altri.
+      }
+    }
+  }
+
   static String exportName(String name) {
     final clean = name.replaceAll(RegExp(r'[\\/\x00-\x1f]'), '_');
     if (clean.isEmpty || clean == '.' || clean == '..') return 'documento';

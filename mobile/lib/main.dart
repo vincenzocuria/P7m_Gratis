@@ -330,6 +330,9 @@ class _HomeState extends State<Home> {
   Future<void> cleanOldExports() async {
     try {
       await TemporaryFiles.clean(await TemporaryFiles.root());
+      if (Platform.isIOS) {
+        await TemporaryFiles.cleanPickerCopies(Directory.systemTemp);
+      }
     } catch (_) {
       // A later manual cleanup reports errors; opening documents stays available.
     }
@@ -400,19 +403,26 @@ class _HomeState extends State<Home> {
       allowedExtensions: pickerExtensions,
     );
     if (selection == null) return null;
-    if ((selection.lengthSync() ?? 0) > 50 * 1024 * 1024) {
-      throw const FormatException('Limite di 50 MB superato');
-    }
-    final builder = BytesBuilder();
-    await for (final chunk in selection.readAsByteStream().timeout(
-      const Duration(seconds: 30),
-    )) {
-      if (builder.length + chunk.length > 50 * 1024 * 1024) {
+    try {
+      if ((selection.lengthSync() ?? 0) > 50 * 1024 * 1024) {
         throw const FormatException('Limite di 50 MB superato');
       }
-      builder.add(chunk);
+      final builder = BytesBuilder();
+      await for (final chunk in selection.readAsByteStream().timeout(
+        const Duration(seconds: 30),
+      )) {
+        if (builder.length + chunk.length > 50 * 1024 * 1024) {
+          throw const FormatException('Limite di 50 MB superato');
+        }
+        builder.add(chunk);
+      }
+      return (builder.takeBytes(), selection.name);
+    } finally {
+      final path = selection.path;
+      if (Platform.isIOS && path != null) {
+        await TemporaryFiles.deletePickerCopy(path);
+      }
     }
-    return (builder.takeBytes(), selection.name);
   }
 
   Future<void> open() async {
@@ -584,9 +594,18 @@ class _HomeState extends State<Home> {
         // Test o ambiente senza il salvataggio nativo: si usa FilePicker.
       }
     }
-    final uri = await FilePicker.saveFile(fileName: name, bytes: bytes);
-    if (uri == null) return null;
-    return uri.pathSegments.isEmpty ? '' : uri.pathSegments.last;
+    try {
+      final uri = await FilePicker.saveFile(fileName: name, bytes: bytes);
+      if (uri == null) return null;
+      return uri.pathSegments.isEmpty ? '' : uri.pathSegments.last;
+    } finally {
+      // Anche dopo un annullamento: può essere la copia senza password.
+      if (Platform.isIOS) {
+        await TemporaryFiles.deletePickerCopy(
+          '${Directory.systemTemp.path}/$name',
+        );
+      }
+    }
   }
 
   /// Salva (scegliendo la cartella) o condivide una copia dei byte.
