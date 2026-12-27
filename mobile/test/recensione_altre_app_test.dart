@@ -50,10 +50,11 @@ void main() {
 
   int richieste() => chiamate.where((c) => c == 'requestReview').length;
 
-  Future<void> passa(WidgetTester tester, Duration tempo) async {
+  Future<void> passa(WidgetTester tester, Duration tempo, {bool Function()? finche}) async {
     await tester.pump(tempo);
-    // Le scritture su disco finiscono nel tempo reale.
-    for (var i = 0; i < 8; i++) {
+    // Le scritture su disco finiscono nel tempo reale: su un computer lento
+    // possono volerci più di pochi istanti, quindi si aspetta l'esito atteso.
+    for (var i = 0; i < 8 || (finche != null && !finche() && i < 500); i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
       await tester.pump();
     }
@@ -73,7 +74,7 @@ void main() {
     await apri(tester);
     await passa(tester, const Duration(seconds: 20));
     expect(richieste(), 0, reason: 'troppo presto');
-    await passa(tester, const Duration(seconds: 11));
+    await passa(tester, const Duration(seconds: 11), finche: () => richieste() > 0);
     expect(richieste(), 1);
     await apri(tester);
     await passa(tester, const Duration(seconds: 31));
