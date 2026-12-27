@@ -6,8 +6,7 @@ import 'app_theme.dart';
 import 'help.dart';
 import 'piattaforma.dart';
 
-const publisher = 'Multimedia Services di Amato Helena';
-const developer = 'Vincenzo Curia';
+const publisher = 'Vincenzo Curia';
 
 /// Apre un link nel browser o nell'app di posta; avvisa se non è possibile.
 Future<void> openExternal(BuildContext context, String address) async {
@@ -69,7 +68,7 @@ class SettingsPage extends StatelessWidget {
                 padding: EdgeInsets.fromLTRB(12, 0, 12, 16),
                 child: ThemePicker(),
               ),
-              const _Divider(),
+              const _Divider(indent: 16),
               const _AccentSection(),
             ],
           ),
@@ -185,12 +184,21 @@ class SettingsPage extends StatelessWidget {
                   key: const Key('altre_app_voce'),
                   leading: const Icon(Icons.apps_outlined),
                   title: const Text('Altre app'),
-                  subtitle: Text(sottotitoloAltreApp),
+                  subtitle: const Text(sottotitoloAltreApp),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => mostraAltreApp(context),
                 ),
                 const _Divider(),
               ],
+              ListTile(
+                key: const Key('lascia_recensione'),
+                leading: const Icon(Icons.rate_review_outlined),
+                title: const Text('Scrivi una recensione'),
+                subtitle: Text('Si apre la pagina dell’app su $nomeNegozio.'),
+                trailing: const Icon(Icons.open_in_new),
+                onTap: () => apriPrimoIndirizzo(context, indirizziRecensione),
+              ),
+              const _Divider(),
               ListTile(
                 leading: const Icon(Icons.language),
                 title: const Text('Scopri vcuria.app'),
@@ -567,12 +575,16 @@ class _Group extends StatelessWidget {
 }
 
 class _Divider extends StatelessWidget {
-  const _Divider();
+  const _Divider({this.indent = 56});
+
+  /// 56 allinea la riga ai testi delle voci con icona.
+  final double indent;
 
   @override
   Widget build(BuildContext context) => Divider(
     height: 1,
-    indent: 56,
+    indent: indent,
+    endIndent: indent == 56 ? 0 : indent,
     color: Theme.of(context).colorScheme.outlineVariant,
   );
 }

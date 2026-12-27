@@ -21,15 +21,18 @@ import 'core/p7m.dart';
 import 'core/temporary_files.dart';
 import 'fattura_pdf.dart';
 import 'fattura_view.dart';
+import 'altre_app.dart';
 import 'app_theme.dart';
 import 'settings.dart';
 import 'supported_formats.dart';
 import 'pdf_preview.dart';
 import 'pdf_export.dart';
+import 'uso.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppSettings.instance.load();
+  await UsoApp.instance.load();
   runApp(const P7mApp());
 }
 
@@ -69,6 +72,9 @@ class _HomeState extends State<Home> {
   // Fattura elettronica o notifica SdI, analizzata una volta per documento.
   Future<XmlContent>? xmlContent;
   bool busy = false;
+
+  /// Selettore dei file aperto: il documento di prima resta al suo posto.
+  bool choosing = false;
   bool exporting = false;
   late final Future<void> startupCleanup;
   Map? pending;
@@ -78,6 +84,10 @@ class _HomeState extends State<Home> {
   int revocationDone = 0;
   int generation = 0;
   String? unlockedPassword;
+
+  /// Tempo di lettura prima di poter chiedere una recensione.
+  static const attesaRecensione = Duration(seconds: 30);
+  Timer? timerRecensione;
   Future<void> updateCertificates(P7mDocument document, int id) async {
     for (var i = 0; i < document.signers.length; i++) {
       final assessment = await CertificateService.assess(document.signers[i]);
@@ -94,7 +104,7 @@ class _HomeState extends State<Home> {
         if (!mounted || generation != id) return;
         var text = timestamp.detail;
         if (timestamp.time != null) {
-          text += ': ${timestamp.time!.toIso8601String()}';
+          text += ': ${formatDateTime(timestamp.time!)}';
         }
         if (timestamp.integrity == true) {
           for (final tsa in timestamp.signers) {
@@ -137,6 +147,19 @@ class _HomeState extends State<Home> {
       checkingRevocation = false;
     });
     unawaited(updateCertificates(document, id));
+    unawaited(UsoApp.instance.documentoAperto());
+    timerRecensione?.cancel();
+    timerRecensione = Timer(attesaRecensione, () => chiediRecensione(id));
+  }
+
+  /// Chiede la recensione solo con il documento in primo piano: mai sopra una
+  /// finestra, un'altra pagina, un errore o un'operazione in corso.
+  void chiediRecensione(int id) {
+    if (!mounted || generation != id || doc == null) return;
+    if (busy || choosing || exporting || checkingRevocation) return;
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+    unawaited(UsoApp.instance.chiediRecensione());
   }
 
   void drainPending() {
@@ -299,12 +322,7 @@ class _HomeState extends State<Home> {
         })
         .catchError((Object e) {
           if (e is! MissingPluginException && mounted) {
-            final detail = e is PlatformException ? e.message : null;
-            setState(
-              () => error = detail == null || detail.isEmpty
-                  ? 'Impossibile leggere il file'
-                  : 'Impossibile leggere il file: $detail',
-            );
+            setState(() => error = openErrorMessage(e));
           }
         });
   }
@@ -319,7 +337,7 @@ class _HomeState extends State<Home> {
 
   Future<void> receive(Object? data) async {
     if (!mounted || data is! Map) return;
-    if (busy) {
+    if (busy || choosing) {
       pending = data;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -330,6 +348,8 @@ class _HomeState extends State<Home> {
       );
       return;
     }
+    // Impostazioni, allegati e finestre aperte coprirebbero il nuovo documento.
+    Navigator.of(context).popUntil((route) => route.isFirst);
     setState(() {
       busy = true;
       error = null;
@@ -345,7 +365,9 @@ class _HomeState extends State<Home> {
       if (mounted) {
         final message = openErrorMessage(e);
         setState(() => error = message);
-        unawaited(showOpenErrorDialog(context, message));
+        unawaited(
+          showOpenErrorDialog(context, message, fileName: data['name']?.toString()),
+        );
       }
     } finally {
       if (mounted) {
@@ -357,6 +379,7 @@ class _HomeState extends State<Home> {
 
   @override
   void dispose() {
+    timerRecensione?.cancel();
     channel.setMethodCallHandler(null);
     super.dispose();
   }
@@ -393,17 +416,20 @@ class _HomeState extends State<Home> {
   }
 
   Future<void> open() async {
-    if (busy || exporting) return;
-    setState(() => busy = true);
+    if (busy || choosing || exporting) return;
+    setState(() => choosing = true);
+    String? fileName;
     try {
       final picked = await pickDocument();
       if (picked == null || !mounted) return;
       setState(() {
+        choosing = false;
         busy = true;
         error = null;
         doc = null;
       });
       final (bytes, name) = picked;
+      fileName = name;
       if (bytes.length > 50 * 1024 * 1024) {
         throw const FormatException('Limite di 50 MB superato');
       }
@@ -413,7 +439,7 @@ class _HomeState extends State<Home> {
       if (mounted) {
         final message = openErrorMessage(e);
         setState(() => error = message);
-        unawaited(showOpenErrorDialog(context, message));
+        unawaited(showOpenErrorDialog(context, message, fileName: fileName));
       }
     } finally {
       // Android clears only file_picker/. The iOS plugin clears its whole tmp
@@ -426,7 +452,10 @@ class _HomeState extends State<Home> {
         }
       }
       if (mounted) {
-        setState(() => busy = false);
+        setState(() {
+          choosing = false;
+          busy = false;
+        });
         drainPending();
       }
     }
@@ -615,13 +644,13 @@ class _HomeState extends State<Home> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) =>
-            XmlSourcePage(name: d.name, text: decodeXmlText(d.bytes)),
+            XmlSourcePage(name: d.name, text: previewText(d.bytes)),
       ),
     );
   }
 
   Future<void> clearDocuments() async {
-    if (busy || exporting || checkingRevocation) return;
+    if (busy || choosing || exporting || checkingRevocation) return;
     ++generation;
     setState(() {
       busy = true;
@@ -677,7 +706,7 @@ class _HomeState extends State<Home> {
         ),
         actions: [
           IconButton(
-            onPressed: busy || exporting ? null : open,
+            onPressed: busy || choosing || exporting ? null : open,
             tooltip: 'Apri P7M, PDF o fattura XML',
             icon: const Icon(Icons.folder_open),
           ),
@@ -688,7 +717,10 @@ class _HomeState extends State<Home> {
           ),
         ],
       ),
-      body: busy
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          busy
           ? const Center(child: CircularProgressIndicator())
           : d == null
           ? Center(
@@ -698,23 +730,32 @@ class _HomeState extends State<Home> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.description_outlined, size: 80),
+                      Icon(
+                        Icons.description_outlined,
+                        size: 80,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                       const SizedBox(height: 20),
                       const Text(
                         'I tuoi documenti, aperti.',
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 26,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       const SizedBox(height: 16),
-                      const Text(
-                        'Leggi i PDF, apri e verifica i P7M e le fatture elettroniche XML. I tuoi documenti restano sul dispositivo, senza account.',
-                        textAlign: TextAlign.center,
+                      ConstrainedBox(
+                        // Sul tablet righe più corte, facili da leggere.
+                        constraints: const BoxConstraints(maxWidth: 480),
+                        child: const Text(
+                          'Leggi i PDF, apri e verifica i P7M e le fatture elettroniche XML. I tuoi documenti restano sul dispositivo, senza account.',
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                       const SizedBox(height: 24),
                       FilledButton.icon(
-                        onPressed: open,
+                        onPressed: choosing ? null : open,
                         icon: const Icon(Icons.folder_open),
                         label: const Text('Apri un documento'),
                       ),
@@ -746,6 +787,8 @@ class _HomeState extends State<Home> {
                             ),
                           ),
                         ),
+                      const SizedBox(height: 24),
+                      const SuggerimentoAltreApp(),
                     ],
                   ),
                 ),
@@ -766,6 +809,7 @@ class _HomeState extends State<Home> {
                   ),
                   if (showSignatures(d))
                     const TabBar(
+                      labelPadding: EdgeInsets.symmetric(horizontal: 4),
                       tabs: [
                         Tab(text: 'Documento'),
                         Tab(text: 'Firme'),
@@ -781,6 +825,7 @@ class _HomeState extends State<Home> {
                             padding: const EdgeInsets.all(16),
                             children: [
                               const Card(
+                                margin: EdgeInsets.only(bottom: 12),
                                 child: Padding(
                                   padding: EdgeInsets.all(16),
                                   child: Text(
@@ -855,6 +900,14 @@ class _HomeState extends State<Home> {
                 ],
               ),
             ),
+          // Lettura del file scelto: il documento di prima resta visibile sotto.
+          if (choosing)
+            const Align(
+              alignment: Alignment.topCenter,
+              child: LinearProgressIndicator(),
+            ),
+        ],
+      ),
     );
   }
 
@@ -935,7 +988,7 @@ class _HomeState extends State<Home> {
         child: Center(
           child: Image.memory(
             d.bytes,
-            errorBuilder: (_, _, _) => const Text('Anteprima non disponibile'),
+            errorBuilder: (_, _, _) => const NoPreview(),
           ),
         ),
       );
@@ -949,9 +1002,7 @@ class _HomeState extends State<Home> {
           }
           final text = snapshot.data;
           if (text == null) {
-            return const Center(
-              child: Text('Salva o condividi il documento per aprirlo.'),
-            );
+            return const NoPreview();
           }
           return ListView(
             padding: const EdgeInsets.all(16),
@@ -975,14 +1026,10 @@ class _HomeState extends State<Home> {
     if (['txt', 'csv', 'json'].contains(ext) || ext == 'xml') {
       return SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        child: SelectableText(
-          utf8.decode(d.bytes.take(500000).toList(), allowMalformed: true),
-        ),
+        child: SelectableText(previewText(d.bytes)),
       );
     }
-    return const Center(
-      child: Text('Salva o condividi il documento per aprirlo.'),
-    );
+    return const NoPreview();
   }
 
   /// XML non riconosciuto come fattura: testo leggibile e motivo.
@@ -996,14 +1043,48 @@ class _HomeState extends State<Home> {
             child: Text(problem),
           ),
         ),
-      SelectableText(
-        decodeXmlText(
-          d.bytes.length > 500000
-              ? Uint8List.sublistView(d.bytes, 0, 500000)
-              : d.bytes,
-        ),
-      ),
+      SelectableText(previewText(d.bytes)),
     ],
+  );
+}
+
+/// Data e ora locali nel formato italiano: "18/12/2024 09:30".
+String formatDateTime(DateTime time) {
+  final t = time.toLocal();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(t.day)}/${two(t.month)}/${t.year} ${two(t.hour)}:${two(t.minute)}';
+}
+
+/// Contenuto che l'app non sa mostrare: spiega cosa fare.
+class NoPreview extends StatelessWidget {
+  const NoPreview({super.key});
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.insert_drive_file_outlined,
+            size: 64,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Anteprima non disponibile',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Salva o condividi il documento per aprirlo con un’altra app.',
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    ),
   );
 }
 
@@ -1032,7 +1113,7 @@ class AllegatoPage extends StatelessWidget {
         child: Center(
           child: Image.memory(
             a.bytes,
-            errorBuilder: (_, _, _) => const Text('Anteprima non disponibile'),
+            errorBuilder: (_, _, _) => const NoPreview(),
           ),
         ),
       );
@@ -1326,7 +1407,7 @@ class DocumentHeader extends StatelessWidget {
                     ),
                     Row(
                       children: [
-                        Expanded(
+                        Flexible(
                           child: Text(
                             type,
                             maxLines: 1,
@@ -1397,7 +1478,9 @@ class SignerCard extends StatelessWidget {
       _ => scheme.onSurfaceVariant,
     };
     final expires = signer.expires;
+    final subject = signerSubject(signer);
     return Card(
+      margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         child: Column(
@@ -1429,6 +1512,10 @@ class SignerCard extends StatelessWidget {
             Text(
               [
                 if (signer.role.isNotEmpty) signer.role,
+                if (subject?.organization != null)
+                  'Organizzazione: ${subject!.organization}',
+                if (subject?.identifier != null)
+                  'Codice identificativo: ${subject!.identifier}',
                 signer.detail,
                 timestamp,
                 a?.detail ?? 'Controllo certificato…',

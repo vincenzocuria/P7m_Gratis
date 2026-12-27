@@ -41,14 +41,42 @@ String decodeXmlText(Uint8List bytes) {
           declared.contains('1252') ||
           declared == 'latin1' ||
           declared == 'latin-1')) {
-    return latin1.decode(bytes);
+    return _windows1252(bytes);
   }
   try {
     return utf8.decode(bytes);
   } on FormatException {
     // File dichiarato UTF-8 ma scritto in Latin-1: capita con gestionali vecchi.
-    return latin1.decode(bytes);
+    return _windows1252(bytes);
   }
+}
+
+/// Caratteri 0x80-0x9f di Windows-1252 (€, virgolette, lineette), che in
+/// Latin-1 sono codici di controllo invisibili. 0 = non assegnato.
+const _cp1252 = [
+  0x20ac, 0, 0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021, //
+  0x02c6, 0x2030, 0x0160, 0x2039, 0x0152, 0, 0x017d, 0, //
+  0, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014, //
+  0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, 0, 0x017e, 0x0178, //
+];
+
+String _windows1252(Uint8List bytes) {
+  final units = Uint16List(bytes.length);
+  for (var i = 0; i < bytes.length; i++) {
+    final b = bytes[i];
+    final mapped = b >= 0x80 && b < 0xa0 ? _cp1252[b - 0x80] : b;
+    units[i] = mapped == 0 ? b : mapped;
+  }
+  return String.fromCharCodes(units);
+}
+
+/// Testo da mostrare, al massimo [limit] caratteri. Si decodifica tutto il
+/// file e si accorcia dopo: tagliare i byte può spezzare una lettera accentata.
+String previewText(Uint8List bytes, {int limit = 500000}) {
+  final text = decodeXmlText(bytes);
+  return text.length > limit
+      ? '${text.substring(0, limit)}\n\n[Anteprima interrotta: salva il file per vederlo tutto.]'
+      : text;
 }
 
 String _utf16(Uint8List bytes, {required bool littleEndian}) {

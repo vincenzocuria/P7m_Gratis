@@ -56,7 +56,7 @@ void main() {
     expect(find.text('Cedente / prestatore'), findsOneWidget);
     // Scorre come farebbe l'utente fino ad allegati e pagamento.
     await tester.scrollUntilVisible(find.text('Allegati (2)'), 300,
-        scrollable: find.descendant(of: find.byKey(const PageStorageKey('fattura')), matching: find.byType(Scrollable)).first);
+        scrollable: find.descendant(of: find.byKey(const Key('fattura')), matching: find.byType(Scrollable)).first);
     expect(find.text('Fattura_2026-0147.pdf'), findsOneWidget);
     expect(find.text('Foto_montaggio.png'), findsOneWidget);
     expect(find.textContaining('IT60 X054'), findsWidgets);
@@ -208,7 +208,7 @@ void main() {
     await tester.tap(find.text('Salva PDF'));
     await tester.tap(find.text('Condividi PDF'));
     expect(exports, [false, true]);
-    await tester.scrollUntilVisible(find.text('Foto_montaggio.png'), 300, scrollable: find.descendant(of: find.byKey(const PageStorageKey('fattura')), matching: find.byType(Scrollable)).first);
+    await tester.scrollUntilVisible(find.text('Foto_montaggio.png'), 300, scrollable: find.descendant(of: find.byKey(const Key('fattura')), matching: find.byType(Scrollable)).first);
     await tester.ensureVisible(find.text('Fattura_2026-0147.pdf'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Fattura_2026-0147.pdf'));

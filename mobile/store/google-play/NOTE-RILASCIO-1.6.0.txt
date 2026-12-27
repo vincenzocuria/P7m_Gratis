@@ -1,0 +1,18 @@
+<it-IT>
+• Firme più chiare: nome del firmatario, organizzazione e codice
+• Un file ricevuto da un'altra app si apre sempre in primo piano
+• PDF e fatture restano al punto in cui eri quando guardi le firme
+• Fatture semplificate: IVA indicata su ogni riga
+• Euro, apostrofi e accenti giusti anche nei file dei vecchi gestionali
+• Aspetto più ordinato e messaggi di errore più chiari
+• Le nostre altre app nella schermata iniziale
+</it-IT>
+<en-US>
+• Clearer signatures: signer name, organization and code
+• Files received from other apps always open in front
+• PDFs and invoices keep your place while you check signatures
+• Simplified invoices: VAT shown on every line
+• Correct euro signs and accents in files from older software
+• Tidier look and clearer error messages
+• Our other apps on the home screen
+</en-US>

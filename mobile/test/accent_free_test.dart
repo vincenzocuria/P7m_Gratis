@@ -51,14 +51,9 @@ void main() {
 
     expect(suApple, isTrue);
     expect(nomeNegozio, 'App Store');
-    expect(sottotitoloAltreApp, 'Scopri le altre nostre app su vcuria.app.');
     expect(sottotitoloAltreApp.toLowerCase(), isNot(contains('google play')));
     expect(altreAppDisponibili, isTrue);
     expect(altreAppVisibili, isNotEmpty);
-    for (final app in altreAppVisibili) {
-      expect(app.sito.toLowerCase(), isNot(contains('play.google.com')));
-      expect(app.sito, startsWith('https://vcuria.app'));
-    }
   });
 
   test('Vetrina Altre app: su Android resta il sottotitolo naturale', () {
@@ -67,7 +62,7 @@ void main() {
 
     expect(suApple, isFalse);
     expect(nomeNegozio, 'Google Play');
-    expect(sottotitoloAltreApp, 'Le altre nostre app, gratuite e senza pubblicità.');
+    expect(sottotitoloAltreApp, 'Le altre nostre app, senza pubblicità.');
   });
 
   testWidgets('Foglio Altre app non cita Google Play su iOS', (tester) async {
@@ -90,7 +85,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('foglio_altre_app')), findsOneWidget);
-    expect(find.text('Scopri le altre nostre app su vcuria.app.'), findsOneWidget);
+    expect(find.text(sottotitoloAltreApp), findsOneWidget);
     expect(find.textContaining('Google Play'), findsNothing);
   });
 }

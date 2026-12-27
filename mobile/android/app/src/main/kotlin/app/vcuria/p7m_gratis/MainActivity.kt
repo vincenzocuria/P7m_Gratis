@@ -39,8 +39,13 @@ class MainActivity : FlutterActivity() {
                 }
             } else if (call.method == "initialFile") {
                 val uri = documentUri(intent)
+                // Riaperta dalle app recenti: il permesso sul file di allora può essere
+                // scaduto. Si parte dalla schermata iniziale, senza mostrare un errore.
+                val fromHistory = (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
                 if (uri == null) result.success(null) else read(uri) { data, error ->
-                    if (error != null) result.error("READ", error, null) else result.success(data)
+                    if (error == null) result.success(data)
+                    else if (fromHistory) result.success(null)
+                    else result.error("READ", error, null)
                 }
             } else if (call.method == "pickFile") {
                 if (pickResult != null) {
@@ -93,7 +98,10 @@ class MainActivity : FlutterActivity() {
                 }
                 runOnUiThread { complete(mapOf("bytes" to bytes, "name" to name), null) }
             } catch (e: Exception) {
-                runOnUiThread { complete(null, e.message ?: "Impossibile leggere il documento") }
+                // I messaggi del sistema sono tecnici e in inglese: si mostra solo il nostro.
+                val message = e.message?.takeIf { it.startsWith("Limite di 50 MB") }
+                    ?: "Impossibile leggere il documento: non è più disponibile. Riaprilo dall’app da cui arriva."
+                runOnUiThread { complete(null, message) }
             }
         }
     }

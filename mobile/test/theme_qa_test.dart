@@ -230,9 +230,9 @@ void main() {
         await loadFont('Roboto', [
           'assets/fonts/Roboto-Regular.ttf',
           'assets/fonts/Roboto-Bold.ttf',
-          '$fonts/roboto-medium.ttf',
+          '$fonts/Roboto-Medium.ttf',
         ]);
-        await loadFont('MaterialIcons', ['$fonts/materialicons-regular.otf']);
+        await loadFont('MaterialIcons', ['$fonts/MaterialIcons-Regular.otf']);
       });
       fontsLoaded = true;
     }
@@ -340,7 +340,7 @@ void main() {
           await tester.tap(find.byTooltip('Impostazioni'));
           await tester.pumpAndSettle();
           expectReadable(tester, 'impostazioni');
-          expect(find.textContaining('Versione 1.5.2 (24)'), findsOneWidget);
+          expect(find.textContaining('Versione 1.6.0 (25)'), findsOneWidget);
           expect(find.textContaining('Pubblicata da'), findsNothing);
           await reveal(tester, find.text('Tema'));
           await tester.pumpAndSettle();
@@ -369,7 +369,7 @@ void main() {
           await settle(tester);
           expect(
             find.textContaining(
-              'Multimedia Services di Amato Helena',
+              'Vincenzo Curia',
               findRichText: true,
             ),
             findsWidgets,

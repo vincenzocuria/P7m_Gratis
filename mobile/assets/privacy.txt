@@ -1,8 +1,8 @@
 Informativa privacy — P7M Viewer (nome sugli store: P7M e Fatture XML - Viewer)
-Aggiornamento: 12 dicembre 2026 · Versione 1.5.1
+Aggiornamento: 27 dicembre 2026 · Versione 1.6.0
 
 1. Sviluppatore e contatto
-Nome dell'app sugli store: P7M e Fatture XML - Viewer. Sviluppatore: Vincenzo Curia. P7M Viewer è pubblicata da Multimedia Services di Amato Helena, Via Monte San Michele 1, 87064 Corigliano-Rossano (CS), Italia, P.IVA 03903720781. Contatto privacy: privacy@vcuria.app. Sito dell'app: vcuria.app/apps/p7m-gratis. Informativa principale (italiano e inglese): vcuria.app/privacy/p7m-gratis.
+Nome dell'app sugli store: P7M e Fatture XML - Viewer. P7M Viewer è pubblicata da Vincenzo Curia, sviluppatore indipendente, Via Monte San Michele 1, 87064 Corigliano-Rossano (CS), Italia, titolare del trattamento. Contatto privacy: privacy@vcuria.app. Sito dell'app: vcuria.app/apps/p7m-gratis. Informativa principale (italiano e inglese): vcuria.app/privacy/p7m-gratis.
 
 2. Documenti sul dispositivo
 L'app accede ai file scelti dall'utente o ricevuti tramite le funzioni Apri con e Condividi del sistema. I documenti possono contenere dati personali, anche sensibili, e i certificati possono identificare i firmatari. Apertura, estrazione, visualizzazione della FatturaPA e verifiche crittografiche avvengono sul dispositivo. Puoi aprire anche fatture elettroniche XML/PA (.xml e .xml.p7m, compresi i lotti), vedere allegati, generare un PDF di cortesia e leggere le ricevute dello SdI. Questi dati (cedente, cliente, importi, IVA, IBAN e allegati) sono elaborati solo sul dispositivo e non vengono inviati a noi né a terzi. Il titolare non riceve i documenti né i nomi dei file attraverso queste funzioni.
@@ -22,12 +22,14 @@ I file originali, le copie salvate dall'utente e quelle ricevute da altre app no
 Salva scrive una copia nella posizione scelta. Condividi trasferisce il file all'app selezionata dall'utente, che applica le proprie regole privacy. Il sito dello sviluppatore, l'informativa online e il download desktop si aprono nel browser esterno solo su richiesta: non includono documenti o nomi di file nei collegamenti. I siti e i loro fornitori possono trattare IP e dati di navigazione secondo le proprie informative.
 La pagina pubblica di questa informativa è ospitata da GitHub Pages. Informativa del servizio: https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement.
 
-5-bis. «Altre app»
-L'app è gratuita, senza acquisti in-app. Nelle Impostazioni la voce «Altre app» mostra un elenco incluso nell'app di altre app dello stesso sviluppatore. Su Android apre la scheda su Google Play solo su richiesta; su iPhone apre App Store (se disponibile) oppure vcuria.app: non scarica nulla e non invia dati. L'app contiene anche un avviso: non rappresenta né è collegata ad AgID, all'Agenzia delle Entrate, allo SdI o ad altri enti pubblici.
+5-bis. «Altre app» e recensioni
+L'app non ha acquisti. Nella schermata iniziale e nelle Impostazioni trovi un elenco, incluso nell'app, di altre app dello stesso sviluppatore; se provi ad aprire un messaggio email o PEC, su Android l'app può proporre ApriPEC. Le schede si aprono su Google Play o App Store solo se le tocchi: l'app non scarica nulla e non invia dati.
+Dopo alcuni documenti aperti correttamente l'app può chiedere al negozio (Google Play o App Store) di mostrare la sua finestra per le recensioni, al massimo una volta ogni 120 giorni. La finestra è del negozio: voto e commento, se decidi di lasciarli, vanno a Google o Apple secondo le loro norme e diventano pubblici. Non sappiamo se la finestra è comparsa o se l'hai chiusa. Per non insistere, l'app conserva sul dispositivo solo il numero di documenti aperti, la data dell'ultima richiesta e la scelta di nascondere il suggerimento: mai nomi o contenuti dei file.
+L'app contiene anche un avviso: non rappresenta né è collegata ad AgID, all'Agenzia delle Entrate, allo SdI o ad altri enti pubblici.
 
 6. Assistenza e diritti
 Se scrivi a support@vcuria.app, i dati che invii vengono utilizzati per gestire la richiesta e gli eventuali adempimenti connessi. Non inviare documenti personali o riservati: per segnalare un errore sono normalmente sufficienti descrizione, versione dell'app e un campione sintetico.
-Per questo trattamento Multimedia Services di Amato Helena opera come titolare; la base giuridica è la gestione della richiesta dell'interessato e, quando applicabile, il legittimo interesse a fornire assistenza o un obbligo di legge. I messaggi sono conservati per il tempo necessario alla gestione della richiesta e di eventuali obblighi o contestazioni, non per creare profili pubblicitari.
+Per questo trattamento Vincenzo Curia opera come titolare; la base giuridica è la gestione della richiesta dell'interessato e, quando applicabile, il legittimo interesse a fornire assistenza o un obbligo di legge. I messaggi sono conservati per il tempo necessario alla gestione della richiesta e di eventuali obblighi o contestazioni, non per creare profili pubblicitari.
 Puoi chiedere informazioni, accesso, rettifica, cancellazione, limitazione, opposizione e portabilità nei casi previsti dal GDPR, scrivendo al contatto indicato. Puoi presentare reclamo al Garante per la protezione dei dati personali: https://www.garanteprivacy.it/. Non possiamo recuperare o cancellare documenti che non riceviamo, né dati conservati autonomamente dagli emittenti o da altre app: per questi rivolgiti ai relativi soggetti.
 
 7. Limiti delle verifiche
@@ -36,4 +38,4 @@ P7M Viewer distingue integrità, catena dei certificati, revoca e marca temporal
 8. Modifiche
 L'informativa viene aggiornata se cambiano funzionalità o trattamento dei dati. La versione inclusa nell'app resta consultabile offline; quella pubblica riporta la data dell'ultimo aggiornamento.
 
-Pubblicata da Multimedia Services di Amato Helena. Pagina online: https://vincenzocuria.github.io/P7m_Gratis/privacy.html
+Pubblicata da Vincenzo Curia. Pagina online: https://vincenzocuria.github.io/P7m_Gratis/privacy.html
