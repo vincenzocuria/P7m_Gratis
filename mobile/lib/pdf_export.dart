@@ -51,7 +51,10 @@ Future<Uint8List> pdfWithoutPassword(
 }
 
 class PdfExportConsentDialog extends StatefulWidget {
-  const PdfExportConsentDialog({super.key});
+  const PdfExportConsentDialog({super.key, this.signed = false});
+
+  /// Documento firmato: la copia è un file nuovo e perde le firme.
+  final bool signed;
 
   @override
   State<PdfExportConsentDialog> createState() => _PdfExportConsentDialogState();
@@ -62,12 +65,17 @@ class _PdfExportConsentDialogState extends State<PdfExportConsentDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     title: const Text('Esporta senza password'),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Crea una copia senza protezione. L\'originale non cambia.'),
+        Text(
+          widget.signed
+              ? 'Crea una copia senza protezione. L\'originale non cambia. La copia non contiene firme valide: per usarle tieni anche l\'originale.'
+              : 'Crea una copia senza protezione. L\'originale non cambia.',
+        ),
         const SizedBox(height: 12),
         CheckboxListTile(
           contentPadding: EdgeInsets.zero,

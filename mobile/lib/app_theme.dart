@@ -6,7 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 /// Tema scelto dall'utente nelle Impostazioni.
 enum AppThemeChoice {
-  sistema('Sistema', 'Segue il telefono', Icons.brightness_auto_outlined),
+  sistema('Sistema', 'Segue il dispositivo', Icons.brightness_auto_outlined),
   chiaro('Chiaro', 'Massimo contrasto', Icons.light_mode_outlined),
   scuro('Scuro', 'Riposante di sera', Icons.dark_mode_outlined),
   tenue('Tenue', 'Toni caldi e morbidi', Icons.local_cafe_outlined);
@@ -45,6 +45,10 @@ class StatusColors extends ThemeExtension<StatusColors> {
 extension StatusColorsOf on ThemeData {
   StatusColors get status => extension<StatusColors>() ?? AppThemes.lightStatus;
 }
+
+/// Pulsanti con testo lungo: a caratteri grandi il testo va su due righe e
+/// senza spazio verticale toccherebbe il bordo. Su una riga l'altezza non cambia.
+const paddingPulsante = EdgeInsets.fromLTRB(12, 10, 16, 10);
 
 class AppThemes {
   static const seed = Color(0xff14635c);

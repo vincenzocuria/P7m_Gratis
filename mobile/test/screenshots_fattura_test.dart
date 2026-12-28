@@ -76,7 +76,7 @@ void main() {
     }
 
     await shot('fattura_1_riepilogo_1080x1920.png');
-    final list = find.descendant(of: find.byKey(const PageStorageKey('fattura')), matching: find.byType(Scrollable)).first;
+    final list = find.descendant(of: find.byKey(const Key('fattura')), matching: find.byType(Scrollable)).first;
     Future<void> toTop(String text) async {
       await tester.scrollUntilVisible(find.text(text), 200, scrollable: list);
       final y = tester.getTopLeft(find.text(text)).dy;

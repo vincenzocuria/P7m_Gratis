@@ -56,7 +56,7 @@ void main() {
     expect(find.text('Cedente / prestatore'), findsOneWidget);
     // Scorre come farebbe l'utente fino ad allegati e pagamento.
     await tester.scrollUntilVisible(find.text('Allegati (2)'), 300,
-        scrollable: find.descendant(of: find.byKey(const PageStorageKey('fattura')), matching: find.byType(Scrollable)).first);
+        scrollable: find.descendant(of: find.byKey(const Key('fattura')), matching: find.byType(Scrollable)).first);
     expect(find.text('Fattura_2026-0147.pdf'), findsOneWidget);
     expect(find.text('Foto_montaggio.png'), findsOneWidget);
     expect(find.textContaining('IT60 X054'), findsWidgets);
@@ -186,6 +186,36 @@ void main() {
     }
   });
 
+  for (final (larghezza, scala) in [(360.0, 1.0), (360.0, 1.3), (320.0, 2.0)]) {
+    testWidgets('Salva e Condividi PDF alti uguali: $larghezza x$scala', (tester) async {
+      tester.view.physicalSize = Size(larghezza, 740);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = scala;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: FatturaView(
+              fattura: parseXmlContent(fx('IT01234567890_A1B2C.xml')).fattura!,
+              onExportPdf: (_) {},
+            ),
+          ),
+        ),
+      );
+      Finder pulsante(String testo) =>
+          find.ancestor(of: find.text(testo), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
+      await tester.scrollUntilVisible(find.text('Condividi PDF'), 200,
+          scrollable: find.byType(Scrollable).first);
+      final salva = tester.getRect(find.descendant(of: pulsante('Salva PDF'), matching: find.byType(Material)));
+      final condividi = tester.getRect(find.descendant(of: pulsante('Condividi PDF'), matching: find.byType(Material)));
+      expect(salva.height, condividi.height);
+      final testo = tester.getRect(find.text('Condividi PDF'));
+      expect(testo.top - condividi.top, greaterThanOrEqualTo(8));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('Allegati: tocco apre, tasto salva; PDF leggibile dai pulsanti', (
     tester,
   ) async {
@@ -208,7 +238,7 @@ void main() {
     await tester.tap(find.text('Salva PDF'));
     await tester.tap(find.text('Condividi PDF'));
     expect(exports, [false, true]);
-    await tester.scrollUntilVisible(find.text('Foto_montaggio.png'), 300, scrollable: find.descendant(of: find.byKey(const PageStorageKey('fattura')), matching: find.byType(Scrollable)).first);
+    await tester.scrollUntilVisible(find.text('Foto_montaggio.png'), 300, scrollable: find.descendant(of: find.byKey(const Key('fattura')), matching: find.byType(Scrollable)).first);
     await tester.ensureVisible(find.text('Fattura_2026-0147.pdf'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Fattura_2026-0147.pdf'));

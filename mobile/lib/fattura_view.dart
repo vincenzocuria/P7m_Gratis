@@ -3,9 +3,9 @@
 // ufficiale AdE (fattura ordinaria e semplificata), tutto offline.
 import 'package:flutter/material.dart';
 
-import 'app_theme.dart';
 import 'package:flutter/services.dart';
 
+import 'app_theme.dart';
 import 'core/fatturapa.dart';
 
 typedef AllegatoAction = void Function(Allegato allegato);
@@ -36,40 +36,52 @@ class FatturaView extends StatefulWidget {
   State<FatturaView> createState() => _FatturaViewState();
 }
 
-class _FatturaViewState extends State<FatturaView> {
+class _FatturaViewState extends State<FatturaView>
+    with AutomaticKeepAliveClientMixin {
   int index = 0;
+
+  // Passando alla scheda Firme e tornando resta il documento del lotto scelto.
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final f = widget.fattura;
     final corpo = f.corpi[index.clamp(0, f.corpi.length - 1)];
     final theme = Theme.of(context);
     return ListView(
-      key: const PageStorageKey('fattura'),
+      key: const Key('fattura'),
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
       children: [
         if (f.lotto) _lotto(f, theme),
         _Riassunto(corpo: corpo, fattura: f),
         const SizedBox(height: 8),
         if (widget.onExportPdf != null)
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.tonalIcon(
-                  onPressed: () => widget.onExportPdf!(false),
-                  icon: const Icon(Icons.picture_as_pdf_outlined),
-                  label: const Text('Salva PDF'),
+          // Stessa altezza anche quando solo uno dei due testi va a capo.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    style: FilledButton.styleFrom(padding: paddingPulsante),
+                    onPressed: () => widget.onExportPdf!(false),
+                    icon: const Icon(Icons.picture_as_pdf_outlined),
+                    label: const Text('Salva PDF'),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => widget.onExportPdf!(true),
-                  icon: const Icon(Icons.share_outlined),
-                  label: const Text('Condividi PDF'),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(padding: paddingPulsante),
+                    onPressed: () => widget.onExportPdf!(true),
+                    icon: const Icon(Icons.share_outlined),
+                    label: const Text('Condividi PDF'),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         _SoggettoCard(
           titolo: 'Cedente / prestatore',
@@ -85,8 +97,8 @@ class _FatturaViewState extends State<FatturaView> {
           extra: [
             if (f.codiceDestinatario != null &&
                 f.codiceDestinatario != '0000000')
-              'Codice destinatario: ${f.codiceDestinatario}',
-            if (f.pecDestinatario != null) 'PEC: ${f.pecDestinatario}',
+              ('Codice destinatario', f.codiceDestinatario!),
+            if (f.pecDestinatario != null) ('PEC', f.pecDestinatario!),
           ],
         ),
         if (!f.terzo.isEmpty)
@@ -138,6 +150,8 @@ class _FatturaViewState extends State<FatturaView> {
                   ? 'File firmato P7M (CAdES): dettagli nella scheda Firme'
                   : f.firmaXades
                   ? 'Firma XAdES nel file XML: non verificata da questa app'
+                  : (f.formato ?? f.versione).toUpperCase().startsWith('FPA')
+                  ? 'File XML senza firma: le fatture verso la PA sono firmate, questa è probabilmente una copia'
                   : 'File XML non firmato (normale per le fatture tra privati)',
             ),
           ],
@@ -215,7 +229,8 @@ class _FatturaViewState extends State<FatturaView> {
                             '${r.prezzoUnitario == null ? '' : ' × ${formatMoney(r.prezzoUnitario, c.valuta)}'}',
                       if (r.quantita == null && r.prezzoUnitario != null && !c.semplificata)
                         formatMoney(r.prezzoUnitario, c.valuta),
-                      'IVA ${r.iva}',
+                      if (r.ivaTesto(c.valuta).isNotEmpty)
+                        'IVA ${r.ivaTesto(c.valuta)}',
                       if (r.tipoCessione != null)
                         describe(tipiCessionePrestazione, r.tipoCessione),
                       if (r.ritenuta) 'soggetta a ritenuta',
@@ -263,6 +278,8 @@ class _FatturaViewState extends State<FatturaView> {
                       r.natura != null &&
                               (Importo.tryParse(r.aliquota)?.isZero ?? true)
                           ? describe(nature, r.natura)
+                          : r.aliquota == null
+                          ? 'IVA (aliquota non indicata in fattura)'
                           : 'Aliquota ${formatAliquota(r.aliquota)}',
                       style: theme.textTheme.bodyMedium,
                     ),
@@ -431,7 +448,9 @@ class _Riassunto extends StatelessWidget {
         .expand((p) => p.dettagli)
         .map((d) => d.scadenza)
         .whereType<String>()
-        .toList();
+        .toList()
+      // Date ISO: in ordine alfabetico sono anche in ordine di tempo.
+      ..sort();
     return Card(
       color: corpo.notaCredito ? scheme.tertiaryContainer : scheme.primaryContainer,
       margin: EdgeInsets.zero,
@@ -463,46 +482,18 @@ class _Riassunto extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             if (totale != null)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Text(
-                      corpo.totaleCalcolato ? 'Totale (calcolato)' : 'Totale documento',
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  ),
-                  Flexible(
-                    flex: 2,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        '${totale.format()} ${corpo.valuta == 'EUR' ? '€' : corpo.valuta}',
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+              _ImportoInVista(
+                corpo.totaleCalcolato ? 'Totale (calcolato)' : 'Totale documento',
+                '${totale.format()} ${corpo.valuta == 'EUR' ? '€' : corpo.valuta}',
+                theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             if (daPagare != null && totale != null && daPagare != totale)
-              Row(
-                children: [
-                  const Expanded(child: Text('Netto da pagare')),
-                  Flexible(
-                    flex: 2,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        '${daPagare.format()} ${corpo.valuta == 'EUR' ? '€' : corpo.valuta}',
-                        style: theme.textTheme.titleMedium,
-                      ),
-                    ),
-                  ),
-                ],
+              _ImportoInVista(
+                'Netto da pagare',
+                '${daPagare.format()} ${corpo.valuta == 'EUR' ? '€' : corpo.valuta}',
+                theme.textTheme.titleMedium,
               ),
             if (scadenze.isNotEmpty)
               Padding(
@@ -521,6 +512,28 @@ class _Riassunto extends StatelessWidget {
   }
 }
 
+/// Etichetta a sinistra e importo a destra; con i caratteri grandi l'importo
+/// va a capo intero, senza spezzare le parole dell'etichetta.
+class _ImportoInVista extends StatelessWidget {
+  const _ImportoInVista(this.label, this.value, this.style);
+  final String label, value;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 12,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.bodyMedium),
+        FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: style)),
+      ],
+    ),
+  );
+}
+
 class _SoggettoCard extends StatelessWidget {
   const _SoggettoCard({
     required this.titolo,
@@ -533,7 +546,7 @@ class _SoggettoCard extends StatelessWidget {
   final String? sottotitolo;
   final IconData icon;
   final Soggetto soggetto;
-  final List<String> extra;
+  final List<(String, String)> extra;
 
   @override
   Widget build(BuildContext context) {
@@ -558,7 +571,7 @@ class _SoggettoCard extends StatelessWidget {
         if (s.riferimentoAmministrazione != null)
           _Campo('Rif. amministrazione', s.riferimentoAmministrazione!),
         for (final a in s.altriDati) Text(a, style: theme.textTheme.bodySmall),
-        for (final e in extra) Text(e, style: theme.textTheme.bodySmall),
+        for (final (label, value) in extra) _Campo(label, value),
       ],
     );
   }
@@ -827,7 +840,7 @@ class XmlSourcePage extends StatelessWidget {
     body: SingleChildScrollView(
       padding: const EdgeInsets.all(12),
       child: SelectableText(
-        text.length > 500000 ? '${text.substring(0, 500000)}\n…' : text,
+        text,
         style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
       ),
     ),

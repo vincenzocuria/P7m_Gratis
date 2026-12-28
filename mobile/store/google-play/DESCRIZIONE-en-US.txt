@@ -36,7 +36,7 @@ Open attachments from email, PEC, WhatsApp or your file manager with "Open with"
 PRIVACY
 No ads and no account. Opening, invoice reading and signature checks happen on your phone: documents are not uploaded to the developer's servers. The revocation check, only if you start it, contacts the certificate issuers and sends your IP address and the certificate identifiers.
 
-Every feature is included, themes and accent colors too: there is nothing to buy. "More apps" from the same developer is in Settings.
+Every feature is included, themes and accent colors too: there is nothing to buy. More apps from the same developer are listed on the home screen.
 
 Note: the checks shown are not a qualified validation service or a legal certification of the signature. eIDAS qualification and full historical validity are not assessed. 50 MB per file, Android 7 or later.
 

@@ -155,7 +155,7 @@ class CertificateService {
       if (allGood) {
         return current.withRevocation(
           RevocationStatus.unknown,
-          'Non revocato secondo l’emittente (risposta firmata valida). La catena non è riconosciuta dalle radici del telefono: esito complessivo non accertato',
+          'Non revocato secondo l’emittente (risposta firmata valida). La catena non è riconosciuta dalle radici del dispositivo: esito complessivo non accertato',
         );
       }
       if (statuses.isNotEmpty && statuses.first == RevocationStatus.good) {

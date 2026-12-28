@@ -47,6 +47,47 @@ class SignerResult {
       );
 }
 
+/// Chi ha firmato, letto dal certificato: nome da mostrare come titolo e, se
+/// presenti, organizzazione e codice identificativo (di solito il codice
+/// fiscale, "TINIT-RSSMRA80A01H501U").
+class CertificateSubject {
+  final String name;
+  final String? organization, identifier;
+  const CertificateSubject(this.name, [this.organization, this.identifier]);
+}
+
+/// Dati del firmatario, o null se il certificato manca o non si legge.
+CertificateSubject? signerSubject(SignerResult signer) {
+  final der = signer.certificate;
+  if (der == null) return null;
+  try {
+    return subjectOf(X509.fromDer(der));
+  } catch (_) {
+    return null;
+  }
+}
+
+CertificateSubject subjectOf(X509 cert) {
+  final fields = <String, String>{};
+  for (final e in cert.subject) {
+    final id = e.key.objectIdentifierAsString;
+    final value = '${e.value}'.trim();
+    if (id != null && value.isNotEmpty) fields.putIfAbsent(id, () => value);
+  }
+  final person = [fields['2.5.4.42'], fields['2.5.4.4']].nonNulls.join(' ');
+  final organization = fields['2.5.4.10'];
+  final name =
+      fields['2.5.4.3'] ??
+      (person.isNotEmpty ? person : organization) ??
+      fields.values.join(', ');
+  final code = fields['2.5.4.5'];
+  return CertificateSubject(
+    name.isEmpty ? 'Firmatario non identificato' : name,
+    organization == name ? null : organization,
+    code?.replaceFirst(RegExp(r'^(TIN|IT:|CF:)(IT-)?'), ''),
+  );
+}
+
 class P7mDocument {
   final Uint8List bytes;
   final String name;
@@ -121,6 +162,13 @@ P7mDocument _decodeDocument((Uint8List, String) input) {
     );
   }
   if (!isSignedData(unwrapBase64(bytes))) {
+    if (['p7m', 'p7s'].contains(extension)) {
+      throw FormatException(
+        'Il file .$extension non è leggibile: è danneggiato, incompleto '
+        'oppure non è un vero file firmato digitalmente. '
+        'Chiedi al mittente di inviarlo di nuovo.',
+      );
+    }
     throw const FormatException(unsupportedFileMessage);
   }
   final document = decodeP7m(input);
@@ -377,7 +425,7 @@ SignerResult verifySigner(
     if (cert.publicKeyBytes.length > 16384) {
       return result(name, null, 'Chiave oltre i limiti supportati');
     }
-    name = cert.subject.map((e) => '${e.value}').join(', ');
+    name = subjectOf(cert).name;
     expiry = cert.notAfter;
     final hashName = hashes[algorithm(s[2])];
     if (hashName == null) {

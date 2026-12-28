@@ -18,7 +18,7 @@ COSA PUOI FARE
 OFFLINE E PRIVATA
 Tutte le funzioni, compresi temi e colori d'accento, sono già incluse: niente acquisti, niente pubblicità. L'apertura, l'estrazione e le verifiche avvengono sul tuo dispositivo: nessun documento viene mai inviato ai nostri server.
 
-Nelle Impostazioni trovi anche «Altre app» per scoprire gli altri strumenti che abbiamo creato.
+Dalla schermata iniziale puoi scoprire anche gli altri strumenti che abbiamo creato, come ApriPEC per leggere i messaggi PEC.
 
 NOTE TECNICHE E TRASPARENZA
 • Limite consigliato: 50 MB per file. I file di altri formati estratti da un P7M possono essere salvati e aperti con un'app compatibile.

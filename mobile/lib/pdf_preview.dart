@@ -31,7 +31,8 @@ class PasswordPdfPreview extends StatefulWidget {
   State<PasswordPdfPreview> createState() => _PasswordPdfPreviewState();
 }
 
-class _PasswordPdfPreviewState extends State<PasswordPdfPreview> {
+class _PasswordPdfPreviewState extends State<PasswordPdfPreview>
+    with AutomaticKeepAliveClientMixin {
   var _attempts = 0;
   var _revision = 0;
   var _cancelled = false;
@@ -61,6 +62,10 @@ class _PasswordPdfPreviewState extends State<PasswordPdfPreview> {
     // on-demand native reads.
     maxSizeToCacheOnMemory: widget.bytes.length + 1,
   );
+
+  // Passando alla scheda Firme e tornando restano pagina, zoom e password.
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -165,6 +170,7 @@ class _PasswordPdfPreviewState extends State<PasswordPdfPreview> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     if (_stalled) {
       return _message(
         'Il PDF non si è aperto. Riprova; se il problema continua salva o '
